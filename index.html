@@ -202,7 +202,6 @@
       padding: 1.2rem 5%;
     }
 
-    /* Sección del mapa: oculta hasta que se pida o se enfoque un lugar */
     .map-section {
       display: none;
       margin-bottom: 1.6rem;
@@ -273,18 +272,17 @@
 
     #map {
       width: 100%;
-      height: 440px;
+      height: 450px;
       border-radius: 18px;
       z-index: 1;
     }
 
     @media (max-width: 640px) {
       #map {
-        height: 320px;
+        height: 330px;
       }
     }
 
-    /* Vitrina visual de tarjetas */
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
@@ -354,21 +352,50 @@
     .card-desc {
       font-size: 0.86rem;
       color: #cbd5e1;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.7rem;
       line-height: 1.35;
     }
 
+    /* Desplegable oculto de platos */
+    .menu-toggle-btn {
+      width: 100%;
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px solid rgba(0, 245, 212, 0.32);
+      color: var(--cyan);
+      border-radius: 12px;
+      padding: 0.52rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .menu-toggle-btn:hover {
+      background: rgba(0, 245, 212, 0.18);
+      border-color: var(--cyan);
+    }
+
     .menu-box {
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: none;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 14px;
       padding: 0.65rem 0.8rem;
       margin-bottom: 0.85rem;
-      flex: 1;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .menu-box.open {
+      display: block;
     }
 
     .menu-box-title {
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       font-weight: 800;
       color: var(--cyan);
       margin-bottom: 0.35rem;
@@ -400,6 +427,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.5rem;
+      margin-top: auto;
     }
 
     .act-btn {
@@ -437,7 +465,6 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
     }
 
-    /* Pines y popup satelital */
     .custom-pin-wrap {
       background: transparent;
       border: none;
@@ -581,7 +608,7 @@
     <section class="map-section" id="mapSection">
       <div class="map-topbar">
         <div class="map-badges">
-          <span class="pill-info" id="zoomIndicador">Zoom: 18x</span>
+          <span class="pill-info" id="zoomIndicador">Zoom: 19x · Casas</span>
           <button type="button" class="mini-btn active" id="btnCapaSatelite" onclick="cambiarCapa('satelite')">
             <i class="ph-bold ph-satellite"></i> Satélite HD
           </button>
@@ -672,6 +699,22 @@
     let grupoSateliteHD = null;
     let capaCallesHibrida = null;
     const marcadoresPorId = new Map();
+    const tarjetasDesplegadas = new Set();
+
+    function alternarPlatosTarjeta(clave) {
+      const box = document.getElementById(`menuBox_${clave}`);
+      const btn = document.getElementById(`menuBtn_${clave}`);
+      if (!box || !btn) return;
+
+      const estaAbierto = box.classList.toggle("open");
+      if (estaAbierto) {
+        tarjetasDesplegadas.add(clave);
+        btn.innerHTML = `<span><i class="ph-bold ph-fork-knife"></i> Ocultar platos</span><i class="ph-bold ph-caret-up"></i>`;
+      } else {
+        tarjetasDesplegadas.delete(clave);
+        btn.innerHTML = `<span><i class="ph-bold ph-fork-knife"></i> Ver platos y precios</span><i class="ph-bold ph-caret-down"></i>`;
+      }
+    }
 
     function inicializarMapaSiHaceFalta() {
       if (mapaInicializado) {
@@ -683,7 +726,7 @@
         zoomControl: true,
         maxZoom: 20,
         minZoom: 4
-      }).setView([ultimoFoco.lat, ultimoFoco.lng], 18);
+      }).setView([ultimoFoco.lat, ultimoFoco.lng], 19);
 
       const capaSateliteBase = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -752,7 +795,7 @@
       if (visible) {
         ocultarMapa();
       } else {
-        mostrarMapa(ultimoFoco.lat, ultimoFoco.lng, 18);
+        mostrarMapa(ultimoFoco.lat, ultimoFoco.lng, 19);
       }
     }
 
@@ -858,7 +901,7 @@
           String(n.categoria || "").toLowerCase().includes(q)
         ) {
           sugerencias.push({
-            clave: String(n.id || `${n.nombre}_${idx}`),
+            clave: String(n.id || `${n.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_"),
             etiqueta: n.nombre,
             sub: n.categoria || "Negocio",
             tipo: "Negocio",
@@ -876,7 +919,7 @@
           );
           const negObj = idxNeg >= 0 ? negocios[idxNeg] : null;
           sugerencias.push({
-            clave: negObj ? String(negObj.id || `${negObj.nombre}_${idxNeg}`) : "",
+            clave: negObj ? String(negObj.id || `${negObj.nombre}_${idxNeg}`).replace(/[^a-zA-Z0-9_-]/g, "_") : "",
             etiqueta: `${p.plato} · ${formatearSoles(p.precio)}`,
             sub: p.negocio,
             tipo: "Plato",
@@ -894,7 +937,7 @@
       }
 
       dd.innerHTML = sugerencias.slice(0, 8).map(s => `
-        <div class="search-item" onclick="seleccionarSugerencia('${s.clave.replace(/'/g, "\\'")}', '${String(s.texto).replace(/'/g, "\\'")}', ${s.lat}, ${s.lng})">
+        <div class="search-item" onclick="seleccionarSugerencia('${s.clave}', '${String(s.texto).replace(/'/g, "\\'")}', ${s.lat}, ${s.lng})">
           <div>
             <b>${s.etiqueta}</b>
             <div style="font-size:0.74rem; color:#94a3b8;">${s.sub}</div>
@@ -944,7 +987,8 @@
           : `<div style="font-size:0.8rem; color:#94a3b8;">Sin platos registrados aún</div>`;
 
         const iconoCat = obtenerIconoCategoria(n.categoria);
-        const clave = String(n.id || `${n.nombre}_${idx}`);
+        const clave = String(n.id || `${n.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+        const estaAbierto = tarjetasDesplegadas.has(clave);
         const waNum = String(n.whatsapp || "").replace(/\D/g, "");
         const waMsg = encodeURIComponent(`Hola *${n.nombre}*, los vi en GastroMap 3D.`);
         const linkWa = `https://wa.me/${waNum}?text=${waMsg}`;
@@ -962,15 +1006,22 @@
           <div class="card-body">
             <h3 class="card-title">${n.nombre}</h3>
             <p class="card-desc">${n.descripcion || ""}</p>
-            <div class="menu-box">
+
+            <button type="button" class="menu-toggle-btn" id="menuBtn_${clave}" onclick="alternarPlatosTarjeta('${clave}')">
+              <span><i class="ph-bold ph-fork-knife"></i> ${estaAbierto ? "Ocultar platos" : "Ver platos y precios"}</span>
+              <i class="ph-bold ${estaAbierto ? "ph-caret-up" : "ph-caret-down"}"></i>
+            </button>
+
+            <div class="menu-box ${estaAbierto ? "open" : ""}" id="menuBox_${clave}">
               <div class="menu-box-title">Platos del Negocio</div>
               ${platosHtml}
             </div>
+
             <div class="actions">
               <a href="${linkTel}" class="act-btn btn-call"><i class="ph-bold ph-phone-call"></i> Llamar</a>
               <a href="${linkWa}" target="_blank" rel="noopener" class="act-btn btn-wa"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp</a>
               <a href="${linkRuta}" target="_blank" rel="noopener" class="act-btn btn-route"><i class="ph-bold ph-navigation-arrow"></i> Ruta</a>
-              <button type="button" class="act-btn btn-pin" onclick="mostrarMapa(${n.lat}, ${n.lng}, 19, '${clave.replace(/'/g, "\\'")}')">
+              <button type="button" class="act-btn btn-pin" onclick="mostrarMapa(${n.lat}, ${n.lng}, 19, '${clave}')">
                 <i class="ph-bold ph-crosshair"></i> Mapa
               </button>
             </div>
@@ -1032,7 +1083,7 @@
         if (isNaN(latNum) || isNaN(lngNum)) return;
 
         const iconoCat = obtenerIconoCategoria(n.categoria);
-        const clave = String(n.id || `${n.nombre}_${idx}`);
+        const clave = String(n.id || `${n.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
         const pinIcon = L.divIcon({
           className: "custom-pin-wrap",
           html: `<div class="gastro-pin" title="${n.nombre}"><i class="${iconoCat}"></i></div>`,
@@ -1055,7 +1106,7 @@
 
       const idx = Math.floor(Math.random() * lista.length);
       const elegido = lista[idx];
-      const clave = String(elegido.id || `${elegido.nombre}_${idx}`);
+      const clave = String(elegido.id || `${elegido.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
       mostrarMapa(parseFloat(elegido.lat), parseFloat(elegido.lng), 19, clave);
     }
 
