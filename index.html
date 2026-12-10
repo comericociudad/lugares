@@ -1,216 +1,929 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Censo Infantil - Registro Completo</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GastroMap 3D | Ruta Gastronómica</title>
+  
+  <!-- Fuentes Juveniles -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <!-- Iconos Phosphor -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Leaflet CSS (Mapa Satelital) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f5d4;
+      --neon-yellow: #fee440;
+      --neon-purple: #9b5de5;
+      --glass-bg: rgba(255, 255, 255, 0.1);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text-main: #ffffff;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fondo animado 3D con esferas de luz */
+    .bg-blobs {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.55;
+      animation: floatBlob 12s infinite alternate ease-in-out;
+    }
+    .blob-1 { width: 350px; height: 350px; background: var(--neon-pink); top: -80px; left: -80px; }
+    .blob-2 { width: 400px; height: 400px; background: var(--neon-cyan); bottom: -100px; right: -100px; animation-delay: 3s; }
+    .blob-3 { width: 280px; height: 280px; background: var(--neon-purple); top: 40%; left: 45%; animation-delay: 6s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, -30px) scale(1.15); }
+    }
+
+    /* Header Estilo 3D */
+    header {
+      padding: 1.2rem 5%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(15, 12, 41, 0.65);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--glass-border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-yellow), var(--neon-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(0, 245, 212, 0.3);
+    }
+
+    /* Botones 3D con efecto hundimiento */
+    .btn-3d {
+      border: none;
+      padding: 0.75rem 1.3rem;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #0f0c29;
+      background: var(--neon-cyan);
+      box-shadow: 0 6px 0 #009e88, 0 12px 20px rgba(0, 245, 212, 0.35);
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-3d:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #009e88, 0 16px 25px rgba(0, 245, 212, 0.45);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #009e88;
+    }
+
+    .btn-pink {
+      background: var(--neon-pink);
+      color: #fff;
+      box-shadow: 0 6px 0 #a80049, 0 12px 20px rgba(255, 42, 133, 0.35);
+    }
+    .btn-pink:hover { box-shadow: 0 8px 0 #a80049, 0 16px 25px rgba(255, 42, 133, 0.45); }
+    .btn-pink:active { box-shadow: 0 2px 0 #a80049; }
+
+    .btn-yellow {
+      background: var(--neon-yellow);
+      color: #1a1a2e;
+      box-shadow: 0 6px 0 #b59f00, 0 12px 20px rgba(254, 228, 64, 0.3);
+    }
+
+    /* Contenedor Principal */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem 5%;
+    }
+
+    /* Barra de Filtros y Búsqueda */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.9rem 1.2rem 0.9rem 2.8rem;
+      border-radius: 18px;
+      border: 2px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .search-box input:focus {
+      border-color: var(--neon-cyan);
+    }
+    .search-box i {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.2rem;
+      color: var(--neon-cyan);
+    }
+
+    .category-pills {
+      display: flex;
+      gap: 0.6rem;
+      overflow-x: auto;
+      padding-bottom: 0.3rem;
+    }
+    .pill {
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.25s;
+    }
+    .pill.active, .pill:hover {
+      background: var(--neon-purple);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 15px rgba(155, 93, 229, 0.6);
+    }
+
+    /* Layout Dividido: Mapa Satelital + Tarjetas 3D */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 1.8rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Contenedor Mapa Satelital 3D */
+    .map-wrapper {
+      position: sticky;
+      top: 90px;
+      background: var(--glass-bg);
+      border: 2px solid var(--glass-border);
+      border-radius: 28px;
+      padding: 0.8rem;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255,255,255,0.3);
+      backdrop-filter: blur(15px);
+    }
+
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.8rem 0.8rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    #map {
+      width: 100%;
+      height: 520px;
+      border-radius: 20px;
+      z-index: 1;
+    }
+
+    @media (max-width: 600px) {
+      #map { height: 360px; }
+      .map-wrapper { position: relative; top: 0; }
+    }
+
+    /* Tarjetas 3D de Restaurantes */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+      perspective: 1000px;
+    }
+
+    .card-3d {
+      background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      overflow: hidden;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      transform-style: preserve-3d;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-3d:hover {
+      transform: translateY(-8px) rotateX(3deg) rotateY(-3deg);
+      box-shadow: 0 28px 50px rgba(0, 245, 212, 0.22);
+      border-color: var(--neon-cyan);
+    }
+
+    .card-img-box {
+      position: relative;
+      height: 190px;
+      overflow: hidden;
+      background: #1a1a2e;
+    }
+
+    .card-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .card-3d:hover .card-img-box img {
+      transform: scale(1.08);
+    }
+
+    .badge-cat {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 12, 41, 0.8);
+      backdrop-filter: blur(8px);
+      color: var(--neon-yellow);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      border: 1px solid rgba(254, 228, 64, 0.4);
+    }
+
+    .badge-rating {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--neon-pink);
+      color: #fff;
+      padding: 0.3rem 0.7rem;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 12px rgba(255, 42, 133, 0.5);
+    }
+
+    .card-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 0.4rem;
+      color: #fff;
+    }
+
+    .card-desc {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 1rem;
+      flex: 1;
+    }
+
+    .card-meta {
+      font-size: 0.82rem;
+      color: var(--neon-cyan);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Botones de Acción Rápida (Llamar, WhatsApp, Ubicar) */
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 0.5rem;
+    }
+
+    .action-btn {
+      padding: 0.65rem 0.5rem;
+      border-radius: 14px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s;
+    }
+    .action-btn:active { transform: scale(0.95); }
+
+    .btn-call {
+      background: #3b82f6;
+      color: #fff;
+      box-shadow: 0 4px 0 #1d4ed8;
+    }
+    .btn-wa {
+      background: #25d366;
+      color: #062c15;
+      box-shadow: 0 4px 0 #15803d;
+    }
+    .btn-pin {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 0.65rem 0.8rem;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+    }
+
+    /* Modal para Agregar Restaurante / Foto de Google Drive */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 7, 26, 0.85);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 2000;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      background: linear-gradient(160deg, #1e1b4b, #0f172a);
+      border: 2px solid var(--neon-cyan);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 1.8rem;
+      box-shadow: 0 25px 60px rgba(0, 245, 212, 0.25);
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--neon-cyan);
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      border-color: var(--neon-pink);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+
+    .drive-helper {
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px dashed var(--neon-cyan);
+      padding: 0.75rem;
+      border-radius: 14px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+      margin-bottom: 1rem;
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-top: 0.5rem;
+      display: none;
+      border: 1px solid var(--glass-border);
+    }
+
+    /* Popup personalizado dentro del Mapa Satelital */
+    .leaflet-popup-content-wrapper {
+      background: #161336 !important;
+      color: #fff !important;
+      border-radius: 18px !important;
+      border: 1px solid var(--neon-cyan);
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 240px !important;
+    }
+    .leaflet-popup-tip {
+      background: #161336 !important;
+    }
+    .map-popup-card img {
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+    }
+    .map-popup-info {
+      padding: 0.8rem;
+    }
+    .map-popup-info h4 {
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+      color: var(--neon-yellow);
+    }
+    .map-popup-info p {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-bottom: 0.6rem;
+    }
+    .map-popup-btns {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .map-popup-btns a {
+      flex: 1;
+      text-align: center;
+      padding: 0.4rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+  </style>
 </head>
 <body>
 
-<header>📋 SISTEMA DE REGISTRO INFANTIL - PANEL DE CONTROL</header>
+  <!-- Esferas de luz 3D en el fondo -->
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
 
-<div class="container">
-    <aside class="sidebar">
-        <button id="btnAbrirRegistro" class="btn-main-registro">➕ REGISTRO BB</button>
-        
-        <button id="btnAbrirClinico" class="btn-main-clinico">💉 VACUNAS</button>
-
-        <div class="info-app">
-            <p>Utilice los botones superiores para gestionar la información del menor. Los datos se vinculan mediante el DNI.</p>
-        </div>
-    </aside>
-
-    <section class="content">
-        <div class="header-tabla">
-            <h2>Panel de Registros</h2>
-            <input type="text" id="buscador" placeholder="Buscar por DNI o Nombre..." onkeyup="filtrarTabla()">
-        </div>
-        <div class="tabla-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>DNI</th>
-                        <th>Nombre</th>
-                        <th>Distrito</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody"></tbody>
-            </table>
-        </div>
-    </section>
-</div>
-
-<div id="modalRegistro" class="modal">
-    <div class="modal-content">
-        <span class="close-modal" id="closeBB">&times;</span>
-        <form id="registroForm">
-            <div class="form-section">
-                <h3>1. Identidad y Parentesco <span id="modoForm" style="float:right; color:#d35400;">(Nuevo)</span></h3>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label>DNI del Niño:</label>
-                        <input type="text" id="dniNino" required maxlength="8" oninput="buscarYValidarDNI()">
-                    </div>
-                    <div class="form-group">
-                        <label>Nombre Completo:</label>
-                        <input type="text" id="nombre" required>
-                    </div>
-                </div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label>Fecha Nacimiento:</label>
-                        <input type="date" id="fechaNacimiento" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Edad Actual:</label>
-                        <input type="text" id="edad" readonly style="background:#f0f0f0;">
-                    </div>
-                </div>
-                <div class="grid-2">
-                    <div class="form-group"><label>Nombre Mamá:</label><input type="text" id="mama"></div>
-                    <div class="form-group"><label>Nombre Papá:</label><input type="text" id="papa"></div>
-                </div>
-            </div>
-
-            <div class="form-section">
-                <h3>2. Ubicación y Contacto</h3>
-                <div class="grid-3">
-                    <div class="form-group"><label>Región:</label><select id="region" onchange="cargarProvincias()"><option value="">...</option></select></div>
-                    <div class="form-group"><label>Provincia:</label><select id="provincia" onchange="cargarDistritos()"><option value="">...</option></select></div>
-                    <div class="form-group"><label>Distrito:</label><select id="distrito"><option value="">...</option></select></div>
-                </div>
-                <div class="form-group"><label>Dirección / Referencia:</label><input type="text" id="direccion"></div>
-                <div class="grid-2">
-                    <div class="form-group"><label>N° Celular:</label><input type="text" id="celular"></div>
-                    <div class="form-group">
-                        <label>Operador:</label>
-                        <select id="operador">
-                            <option value="Movistar">Movistar</option><option value="Claro">Claro</option>
-                            <option value="Entel">Entel</option><option value="Bitel">Bitel</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-section">
-                <h3>3. Datos Clínicos y Nacimiento</h3>
-                <div class="grid-3">
-                    <div class="form-group"><label>Gestación:</label><select id="gestacion"><option value="Única">Única</option><option value="Múltiple">Múltiple</option></select></div>
-                    <div class="form-group"><label>CPN (Cant.):</label><input type="number" id="cpn"></div>
-                    <div class="form-group"><label>EG al Nacer:</label><input type="text" id="egNacer" placeholder="Semanas"></div>
-                </div>
-                <div class="grid-3">
-                    <div class="form-group"><label>Peso Nacer (gr):</label><input type="number" id="pesoNacer"></div>
-                    <div class="form-group"><label>Talla Nacer (cm):</label><input type="number" step="0.1" id="tallaNacer"></div>
-                    <div class="form-group"><label>PC Nacer (cm):</label><input type="number" step="0.1" id="pcNacer"></div>
-                </div>
-                <div class="grid-3">
-                    <div class="form-group"><label>Peso Alta (gr):</label><input type="number" id="pesoAlta"></div>
-                    <div class="form-group"><label>APGAR:</label><input type="text" id="apgar"></div>
-                    <div class="form-group">
-                        <label>G. Sanguíneo:</label>
-                        <select id="grupo">
-                            <option value="O+">O+</option><option value="O-">O-</option><option value="A+">A+</option><option value="B+">B+</option><option value="AB+">AB+</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid-2">
-                    <div class="form-group"><label>Lugar Parto:</label><input type="text" id="lugarParto" placeholder="EESS / Domicilio"></div>
-                    <div class="form-group">
-                        <label>Tipo Parto:</label>
-                        <select id="tipoParto"><option value="Eutócico">Eutócico</option><option value="Cesárea">Cesárea</option></select>
-                    </div>
-                </div>
-            </div>
-
-            <button type="submit" id="btnSave" class="btn-save">GUARDAR REGISTRO COMPLETO</button>
-        </form>
+  <!-- Encabezado -->
+  <header>
+    <div class="logo">
+      <i class="ph-fill ph-fork-knife" style="font-size: 2rem; color: var(--neon-cyan);"></i>
+      <span>GastroMap 3D</span>
     </div>
-</div>
-
-<div id="modalClinico" class="modal">
-    <div class="modal-content modal-wide">
-        <span class="close-modal" id="closeClinico">&times;</span>
-        <h2 style="color: #6f42c1; text-align: center; margin-bottom: 20px;">💉 MÓDULO VACUNAS (Esquema Nacional)</h2>
-        
-        <form id="clinicoForm">
-            <div class="form-section">
-                <h3>1. Búsqueda y Vinculación</h3>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label>DNI del Niño para seguimiento:</label>
-                        <input type="text" id="dniClinico" required maxlength="8" placeholder="Ingrese DNI" oninput="buscarNombrePorDNI()">
-                    </div>
-                    <div class="form-group">
-                        <label>Nombres y Apellidos:</label>
-                        <input type="text" id="nombreClinico" readonly style="background:#f0f0f0;" placeholder="Buscando en Hoja 1...">
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-section">
-                <h3>2. Fecha General y Citas</h3>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label style="color: #6f42c1;">FECHA DE APLICACIÓN (General):</label>
-                        <input type="date" id="fechaGeneralVacuna">
-                    </div>
-                    <div class="form-group">
-                        <label>Próxima Cita VACUNA:</label>
-                        <input type="date" id="fechaCitaVACUNA">
-                    </div>
-                </div>
-                <p style="font-size: 11px; color: #666; font-style: italic;">* Seleccione la fecha arriba y haga clic sobre la vacuna aplicada para registrarla.</p>
-            </div>
-
-            <div class="form-section">
-                <h3>3. Registro de Vacunas</h3>
-                <div class="grid-4">
-                    <div class="form-group"><label>BCG:</label><input type="text" id="bgc" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>HVB RN:</label><input type="text" id="hvbRn" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>IPV 1:</label><input type="text" id="ipv1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>IPV 2:</label><input type="text" id="ipv2" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-4">
-                    <div class="form-group"><label>IPV 3:</label><input type="text" id="ipv3" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>PENTA 1:</label><input type="text" id="penta1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>PENTA 2:</label><input type="text" id="penta2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>PENTA 3:</label><input type="text" id="penta3" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-3">
-                    <div class="form-group"><label>NEUMO 1:</label><input type="text" id="neumo1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>NEUMO 2:</label><input type="text" id="neumo2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>NEUMO 3:</label><input type="text" id="neumo3" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-3">
-                    <div class="form-group"><label>ROTA 1:</label><input type="text" id="rota1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>ROTA 2:</label><input type="text" id="rota2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>SPR 1:</label><input type="text" id="spr1" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-4">
-                    <div class="form-group"><label>SPR 2:</label><input type="text" id="spr2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>DPT REF 1:</label><input type="text" id="dptRef1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>DPT REF 2:</label><input type="text" id="dptRef2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>IPV REF:</label><input type="text" id="ipvRef" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-4">
-                    <div class="form-group"><label>INFLUENZA 1:</label><input type="text" id="influenza1" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>INFLUENZA 2:</label><input type="text" id="influenza2" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>ANTIAMARÍLICA:</label><input type="text" id="antiamarilica" class="vax-input" readonly placeholder="---"></div>
-                    <div class="form-group"><label>HEPATITIS A:</label><input type="text" id="hepatitisA" class="vax-input" readonly placeholder="---"></div>
-                </div>
-                <div class="grid-1">
-                    <div class="form-group"><label>IPV REF 1:</label><input type="text" id="ipvRef1" class="vax-input" readonly placeholder="---"></div>
-                </div>
-            </div>
-
-            <button type="submit" id="btnSaveClinico" class="btn-save" style="background: #6f42c1;">ACTUALIZAR ESQUEMA DE VACUNAS</button>
-        </form>
+    <div style="display: flex; gap: 0.7rem; flex-wrap: wrap;">
+      <button class="btn-3d btn-yellow" onclick="sortearRestaurante()">
+        <i class="ph-bold ph-dice-five"></i> ¿Dónde como hoy?
+      </button>
+      <button class="btn-3d btn-pink" onclick="abrirModal()">
+        <i class="ph-bold ph-plus-circle"></i> Subir Restaurante / Drive
+      </button>
     </div>
-</div>
+  </header>
 
-<script src="script.js"></script>
+  <div class="container">
+    <!-- Buscador y Filtros -->
+    <div class="controls-bar">
+      <div class="search-box">
+        <i class="ph-bold ph-magnifying-glass"></i>
+        <input type="text" id="searchInput" placeholder="Buscar restaurante, plato o especialidad..." oninput="filtrarRestaurantes()">
+      </div>
+      <div class="category-pills" id="categoryPills">
+        <button class="pill active" onclick="setCategoria('Todos', this)">🔥 Todos</button>
+        <button class="pill" onclick="setCategoria('Pollería', this)">🍗 Pollerías</button>
+        <button class="pill" onclick="setCategoria('Cevichería', this)">🐟 Cevicherías</button>
+        <button class="pill" onclick="setCategoria('Amazónico', this)">🌴 Amazónico</button>
+        <button class="pill" onclick="setCategoria('Café & Postres', this)">🍰 Café & Postres</button>
+        <button class="pill" onclick="setCategoria('Fast Food', this)">🍔 Burgers</button>
+      </div>
+    </div>
+
+    <!-- Grid Principal: Mapa Satelital + Tarjetas 3D -->
+    <div class="main-grid">
+      
+      <!-- Mapa Satelital -->
+      <div class="map-wrapper">
+        <div class="map-header">
+          <span><i class="ph-fill ph-planet" style="color: var(--neon-cyan);"></i> Vista Satelital en Vivo</span>
+          <span style="font-size: 0.8rem; color: var(--neon-yellow);">Toca un pin para ver foto y contacto</span>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <!-- Lista de Tarjetas 3D -->
+      <div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal para agregar desde Google Drive o archivo local -->
+  <div class="modal-overlay" id="modalForm">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.4rem; font-weight: 900;">📸 Nuevo Restaurante</h2>
+        <button onclick="cerrarModal()" style="background:none; border:none; color:#fff; font-size:1.5rem; cursor:pointer;">✕</button>
+      </div>
+
+      <div class="drive-helper">
+        <strong>📂 ¿Cómo usar tu carpeta de Google Drive?</strong><br>
+        1. Abre tu carpeta en Google Drive, haz clic derecho en la foto → <b>Compartir</b> → <b>Cualquier persona con el enlace</b>.<br>
+        2. Copia el enlace y pégalo abajo. ¡El sistema lo convierte automáticamente! También puedes subir desde tu celular/PC.
+      </div>
+
+      <form id="restauranteForm" onsubmit="guardarRestaurante(event)">
+        <div class="form-group">
+          <label>Enlace de foto de Google Drive (o URL de imagen)</label>
+          <input type="text" id="driveUrl" placeholder="https://drive.google.com/file/d/..." oninput="previsualizarDrive(this.value)">
+          <img id="imgPreview" class="preview-img" alt="Vista previa">
+        </div>
+
+        <div class="form-group">
+          <label>O selecciona foto directa desde tu dispositivo (Opcional)</label>
+          <input type="file" id="localFile" accept="image/*" onchange="leerArchivoLocal(this)">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre del Restaurante *</label>
+            <input type="text" id="nombre" required placeholder="Ej. Sabores de la Selva">
+          </div>
+          <div class="form-group">
+            <label>Categoría *</label>
+            <select id="categoria">
+              <option value="Pollería">🍗 Pollería</option>
+              <option value="Cevichería">🐟 Cevichería</option>
+              <option value="Amazónico">🌴 Amazónico</option>
+              <option value="Café & Postres">🍰 Café & Postres</option>
+              <option value="Fast Food">🍔 Fast Food</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Descripción / Especialidad *</label>
+          <textarea id="descripcion" rows="2" required placeholder="Ej. El mejor juane, tacacho con cecina y refrescos naturales..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Celular para Llamadas *</label>
+            <input type="tel" id="telefono" required placeholder="962000000">
+          </div>
+          <div class="form-group">
+            <label>WhatsApp (con código país 51) *</label>
+            <input type="tel" id="whatsapp" required placeholder="51962000000">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitud (Mapa)</label>
+            <input type="text" id="lat" required value="-9.2952">
+          </div>
+          <div class="form-group">
+            <label>Longitud (Mapa)</label>
+            <input type="text" id="lng" required value="-75.9985">
+          </div>
+        </div>
+        <button type="button" onclick="usarUbicacionActual()" style="background: rgba(255,255,255,0.1); color: var(--neon-yellow); border: 1px solid var(--neon-yellow); padding: 0.45rem 0.8rem; border-radius: 10px; font-size: 0.8rem; cursor: pointer; margin-bottom: 1rem;">
+          📍 Usar mi ubicación GPS actual
+        </button>
+
+        <button type="submit" class="btn-3d" style="width: 100%; justify-content: center; font-size: 1.05rem;">
+          <i class="ph-bold ph-check-circle"></i> Guardar en el Mapa Satelital
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // 1. Datos iniciales de ejemplo (Centrados en Tingo María / Huánuco como referencia)
+    const datosIniciales = [
+      {
+        id: 1,
+        nombre: "El Encanto Amazónico",
+        categoria: "Amazónico",
+        descripcion: "Especialidad en Tacacho con cecina, patarashca y juane tradicional con vista al río.",
+        foto: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+        telefono: "962111222",
+        whatsapp: "51962111222",
+        lat: -9.2954,
+        lng: -75.9978,
+        rating: "4.9"
+      },
+      {
+        id: 2,
+        nombre: "Brasas & Carbón VIP",
+        categoria: "Pollería",
+        descripcion: "Pollo a la brasa crujiente con papas nativas, ensalada fresca y cremas artesanales.",
+        foto: "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=800&q=80",
+        telefono: "962333444",
+        whatsapp: "51962333444",
+        lat: -9.2938,
+        lng: -76.0012,
+        rating: "4.8"
+      },
+      {
+        id: 3,
+        nombre: "Puerto Azul Cevichería",
+        categoria: "Cevichería",
+        descripcion: "Ceviche de doncella fresca, leche de tigre y chicharrón de pescado al instante.",
+        foto: "https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80",
+        telefono: "962555666",
+        whatsapp: "51962555666",
+        lat: -9.2971,
+        lng: -75.9965,
+        rating: "4.7"
+      }
+    ];
+
+    let restaurantes = JSON.parse(localStorage.getItem('gastromap_data')) || datosIniciales;
+    let categoriaActual = 'Todos';
+    let imagenBase64Temp = '';
+
+    // 2. Inicializar Mapa Satelital (Esri World Imagery + Etiquetas)
+    const map = L.map('map').setView([-9.2952, -75.9985], 15);
+
+    // Capa Satelital Real
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Satélite Esri'
+    }).addTo(map);
+
+    // Capa de nombres de calles sobre el satélite
+    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}').addTo(map);
+
+    let marcadoresLayer = L.layerGroup().addTo(map);
+
+    // Al hacer clic en el mapa, captura coordenadas por si quieres registrar un local ahí
+    map.on('click', function(e) {
+      document.getElementById('lat').value = e.latlng.lat.toFixed(6);
+      document.getElementById('lng').value = e.latlng.lng.toFixed(6);
+    });
+
+    // 3. Convertidor mágico de enlaces de Google Drive a imagen directa
+    function convertirEnlaceDrive(url) {
+      if (!url) return '';
+      // Detecta formato: https://drive.google.com/file/d/ID_DEL_ARCHIVO/view...
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://lh3.googleusercontent.com/d/${match[1]}=s1000`;
+      }
+      // Detecta formato: ?id=ID_DEL_ARCHIVO
+      const matchId = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (matchId && matchId[1]) {
+        return `https://lh3.googleusercontent.com/d/${matchId[1]}=s1000`;
+      }
+      return url;
+    }
+
+    function previsualizarDrive(url) {
+      const img = document.getElementById('imgPreview');
+      const directa = convertirEnlaceDrive(url);
+      if (directa) {
+        img.src = directa;
+        img.style.display = 'block';
+      } else {
+        img.style.display = 'none';
+      }
+    }
+
+    function leerArchivoLocal(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagenBase64Temp = e.target.result;
+        const img = document.getElementById('imgPreview');
+        img.src = imagenBase64Temp;
+        img.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 4. Renderizar Tarjetas 3D y Pines Satelitales
+    function renderizarTodo() {
+      const grid = document.getElementById('cardsGrid');
+      const busqueda = document.getElementById('searchInput').value.toLowerCase();
+      grid.innerHTML = '';
+      marcadoresLayer.clearLayers();
+
+      const filtrados = restaurantes.filter(r => {
+        const coincideCat = categoriaActual === 'Todos' || r.categoria === categoriaActual;
+        const coincideTexto = r.nombre.toLowerCase().includes(busqueda) || r.descripcion.toLowerCase().includes(busqueda);
+        return coincideCat && coincideTexto;
+      });
+
+      filtrados.forEach(rest => {
+        const mensajeWa = encodeURIComponent(`Hola *${rest.nombre}*, vi su restaurante en GastroMap 3D y quisiera hacer una consulta/pedido.`);
+        const linkWa = `https://wa.me/${rest.whatsapp}?text=${mensajeWa}`;
+        const linkTel = `tel:${rest.telefono}`;
+
+        // Crear Tarjeta 3D
+        const card = document.createElement('div');
+        card.className = 'card-3d';
+        card.innerHTML = `
+          <div class="card-img-box">
+            <img src="${rest.foto}" alt="${rest.nombre}" onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'">
+            <span class="badge-cat">${rest.categoria}</span>
+            <span class="badge-rating">★ ${rest.rating || '5.0'}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${rest.nombre}</h3>
+            <p class="card-desc">${rest.descripcion}</p>
+            <div class="card-meta">
+              <i class="ph-fill ph-map-pin"></i> GPS: ${Number(rest.lat).toFixed(4)}, ${Number(rest.lng).toFixed(4)}
+            </div>
+            <div class="card-actions">
+              <a href="${linkTel}" class="action-btn btn-call">
+                <i class="ph-bold ph-phone-call"></i> Llamar
+              </a>
+              <a href="${linkWa}" target="_blank" class="action-btn btn-wa">
+                <i class="ph-bold ph-whatsapp-logo"></i> WhatsApp
+              </a>
+              <button class="action-btn btn-pin" title="Ver en mapa satelital" onclick="enfocarEnMapa(${rest.lat}, ${rest.lng}, ${rest.id})">
+                <i class="ph-bold ph-crosshair"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        // Crear Marcador en el Mapa Satelital
+        const iconoNeon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="background:#ff2a85; width:34px; height:34px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); border:3px solid #00f5d4; box-shadow:0 0 15px #ff2a85; display:flex; align-items:center; justify-content:center;">
+                  <span style="transform:rotate(45deg); font-size:15px;">🍽️</span>
+                 </div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+          popupAnchor: [0, -34]
+        });
+
+        const marker = L.marker([rest.lat, rest.lng], { icon: iconoNeon }).addTo(marcadoresLayer);
+        marker.bindPopup(`
+          <div class="map-popup-card">
+            <img src="${rest.foto}" alt="${rest.nombre}">
+            <div class="map-popup-info">
+              <h4>${rest.nombre}</h4>
+              <p>${rest.descripcion.substring(0, 75)}...</p>
+              <div class="map-popup-btns">
+                <a href="${linkTel}" style="background:#3b82f6; color:#fff;">📞 Llamar</a>
+                <a href="${linkWa}" target="_blank" style="background:#25d366; color:#000;">💬 WhatsApp</a>
+              </div>
+            </div>
+          </div>
+        `);
+        rest._marker = marker;
+      });
+    }
+
+    function enfocarEnMapa(lat, lng, id) {
+      map.flyTo([lat, lng], 18, { duration: 1.2 });
+      const encontrado = restaurantes.find(r => r.id === id);
+      if (encontrado && encontrado._marker) {
+        setTimeout(() => encontrado._marker.openPopup(), 600);
+      }
+      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function setCategoria(cat, btn) {
+      categoriaActual = cat;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderizarTodo();
+    }
+
+    function filtrarRestaurantes() {
+      renderizarTodo();
+    }
+
+    // 5. Funciones del Modal y Guardado
+    function abrirModal() {
+      document.getElementById('modalForm').classList.add('open');
+    }
+    function cerrarModal() {
+      document.getElementById('modalForm').classList.remove('open');
+    }
+
+    function usarUbicacionActual() {
+      if (!navigator.geolocation) {
+        alert("Tu navegador no soporta GPS.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('lat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('lng').value = pos.coords.longitude.toFixed(6);
+        alert("📍 Coordenadas GPS capturadas con éxito.");
+      });
+    }
+
+    function guardarRestaurante(e) {
+      e.preventDefault();
+      const urlDrive = convertirEnlaceDrive(document.getElementById('driveUrl').value.trim());
+      const fotoFinal = imagenBase64Temp || urlDrive || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800";
+
+      const nuevo = {
+        id: Date.now(),
+        nombre: document.getElementById('nombre').value.trim(),
+        categoria: document.getElementById('categoria').value,
+        descripcion: document.getElementById('descripcion').value.trim(),
+        foto: fotoFinal,
+        telefono: document.getElementById('telefono').value.trim(),
+        whatsapp: document.getElementById('whatsapp').value.trim().replace(/\D/g, ''),
+        lat: parseFloat(document.getElementById('lat').value),
+        lng: parseFloat(document.getElementById('lng').value),
+        rating: "5.0"
+      };
+
+      restaurantes.unshift(nuevo);
+      localStorage.setItem('gastromap_data', JSON.stringify(restaurantes));
+      
+      document.getElementById('restauranteForm').reset();
+      document.getElementById('imgPreview').style.display = 'none';
+      imagenBase64Temp = '';
+      cerrarModal();
+      renderizarTodo();
+      enfocarEnMapa(nuevo.lat, nuevo.lng, nuevo.id);
+    }
+
+    // 6. Ruleta juvenil "¿Dónde como hoy?"
+    function sortearRestaurante() {
+      if (restaurantes.length === 0) return;
+      const elegido = restaurantes[Math.floor(Math.random() * restaurantes.length)];
+      enfocarEnMapa(elegido.lat, elegido.lng, elegido.id);
+    }
+
+    // Iniciar
+    renderizarTodo();
+  </script>
 </body>
 </html>
