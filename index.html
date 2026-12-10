@@ -1,20 +1,21 @@
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GastroMap</title>
+  <title>GastroMap 3D | Descubre Comida en Vivo</title>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg-dark: #09071a;
+      --bg: radial-gradient(circle at top left, #281b5a 0%, #100c29 52%, #09071a 100%);
       --pink: #ff2a85;
       --cyan: #00f5d4;
       --yellow: #fee440;
       --purple: #9b5de5;
-      --glass: rgba(16, 13, 42, 0.84);
-      --border: rgba(255, 255, 255, 0.22);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
     }
 
     * {
@@ -24,33 +25,30 @@
       font-family: 'Outfit', sans-serif;
     }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg-dark);
+    body {
+      background: var(--bg);
       color: #fff;
+      min-height: 100vh;
+      padding-bottom: 3rem;
     }
 
-    /* Barra superior amigable y compacta */
     header {
-      position: fixed;
+      position: sticky;
       top: 0;
-      left: 0;
-      right: 0;
       z-index: 1000;
-      padding: 0.65rem 1.2rem;
+      padding: 0.75rem 5%;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.6rem;
-      background: var(--glass);
+      gap: 0.7rem;
+      background: rgba(9, 7, 26, 0.85);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
     }
 
     .logo {
-      font-size: 1.32rem;
+      font-size: 1.4rem;
       font-weight: 900;
       background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--pink));
       -webkit-background-clip: text;
@@ -66,18 +64,18 @@
       display: flex;
       align-items: center;
       gap: 0.35rem;
-      background: rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.1);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 0.25rem 0.7rem;
-      flex: 1 1 220px;
-      max-width: 390px;
+      padding: 0.25rem 0.75rem;
+      flex: 1 1 230px;
+      max-width: 410px;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .search-wrap:focus-within {
       border-color: var(--cyan);
-      box-shadow: 0 0 14px rgba(0, 245, 212, 0.3);
+      box-shadow: 0 0 15px rgba(0, 245, 212, 0.28);
     }
 
     .search-wrap i.ph-magnifying-glass {
@@ -121,7 +119,7 @@
       background: #14112e;
       border: 1px solid var(--cyan);
       border-radius: 16px;
-      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.75);
       max-height: 270px;
       overflow-y: auto;
       z-index: 2000;
@@ -154,29 +152,30 @@
     .search-tag {
       font-size: 0.72rem;
       font-weight: 800;
-      padding: 0.15rem 0.5rem;
+      padding: 0.15rem 0.52rem;
       border-radius: 999px;
       background: rgba(255, 42, 133, 0.24);
       color: var(--yellow);
       white-space: nowrap;
     }
 
-    .header-controls {
+    .header-actions {
       display: flex;
+      gap: 0.5rem;
       align-items: center;
-      gap: 0.45rem;
+      flex-wrap: wrap;
     }
 
     .btn-3d {
       border: none;
-      padding: 0.56rem 0.9rem;
-      border-radius: 13px;
+      padding: 0.6rem 0.98rem;
+      border-radius: 14px;
       font-weight: 800;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
+      gap: 0.38rem;
       transition: 0.15s;
       white-space: nowrap;
     }
@@ -185,303 +184,362 @@
       transform: translateY(2px);
     }
 
+    .btn-cyan {
+      background: var(--cyan);
+      color: #09071a;
+      box-shadow: 0 4px 0 #009e88;
+    }
+
     .btn-yellow {
       background: var(--yellow);
       color: #1a1a2e;
       box-shadow: 0 4px 0 #b59f00;
     }
 
-    .btn-music {
-      background: rgba(155, 93, 229, 0.28);
-      color: #fff;
-      border: 1px solid rgba(0, 245, 212, 0.45);
-      box-shadow: 0 3px 0 rgba(95, 43, 158, 0.8);
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.2rem 5%;
     }
 
-    .btn-music.playing {
-      background: linear-gradient(90deg, rgba(255, 42, 133, 0.45), rgba(0, 245, 212, 0.35));
-      border-color: var(--yellow);
-      color: var(--yellow);
+    /* Sección del mapa: oculta hasta que se pida o se enfoque un lugar */
+    .map-section {
+      display: none;
+      margin-bottom: 1.6rem;
+      background: var(--glass);
+      border: 1.5px solid rgba(0, 245, 212, 0.35);
+      border-radius: 26px;
+      padding: 0.85rem;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.25s ease;
     }
 
-    /* Mapa a pantalla completa */
-    #map {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 1;
+    .map-section.visible {
+      display: block;
     }
 
-    /* Controles inferiores del mapa */
-    .map-hud-bottom {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 900;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .map-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      padding: 0 0.25rem;
+    }
+
+    .map-badges {
       display: flex;
       align-items: center;
-      gap: 0.42rem;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(14px);
-      padding: 0.38rem 0.6rem;
-      border-radius: 999px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
-      max-width: 96vw;
-      overflow-x: auto;
+      gap: 0.45rem;
+      flex-wrap: wrap;
     }
 
-    .hud-pill {
-      font-size: 0.75rem;
+    .pill-info {
+      font-size: 0.78rem;
       font-weight: 800;
       color: var(--cyan);
-      padding: 0.25rem 0.58rem;
-      border-radius: 999px;
       background: rgba(0, 245, 212, 0.14);
-      white-space: nowrap;
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
     }
 
-    .hud-btn {
+    .mini-btn {
       background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 0.3rem 0.68rem;
-      font-size: 0.76rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.28rem;
-      white-space: nowrap;
+      gap: 0.3rem;
     }
 
-    .hud-btn:hover, .hud-btn.active {
+    .mini-btn:hover, .mini-btn.active {
       border-color: var(--yellow);
       color: var(--yellow);
-      background: rgba(254, 228, 64, 0.16);
+      background: rgba(254, 228, 64, 0.14);
     }
 
-    /* Pines coloridos sobre el mapa */
-    .custom-pin-wrap {
-      background: transparent;
-      border: none;
-    }
-
-    .gastro-pin {
-      width: 36px;
-      height: 36px;
-      border-radius: 50% 50% 50% 0;
-      transform: rotate(-45deg);
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      border: 2.5px solid var(--cyan);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 16px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-      transition: transform 0.16s ease;
-    }
-
-    .gastro-pin:hover {
-      transform: rotate(-45deg) scale(1.14);
-    }
-
-    .gastro-pin i {
-      transform: rotate(45deg);
-    }
-
-    /* Carta flotante oculta hasta hacer clic en el negocio */
-    .carta-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 1200;
-      background: rgba(6, 5, 18, 0.45);
-      backdrop-filter: blur(3px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
-
-    .carta-backdrop.open {
-      display: flex;
-      animation: fadeIn 0.18s ease-out;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .carta-3d {
+    #map {
       width: 100%;
-      max-width: 365px;
-      background: linear-gradient(160deg, rgba(36, 27, 82, 0.96), rgba(16, 13, 42, 0.98));
-      border: 1.5px solid rgba(0, 245, 212, 0.5);
-      border-radius: 26px;
+      height: 440px;
+      border-radius: 18px;
+      z-index: 1;
+    }
+
+    @media (max-width: 640px) {
+      #map {
+        height: 320px;
+      }
+    }
+
+    /* Vitrina visual de tarjetas */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 1.35rem;
+    }
+
+    .card-3d {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+      border: 1px solid var(--border);
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.78);
-      transform: translateY(10px) scale(0.97);
-      transition: transform 0.2s ease;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.42);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+      display: flex;
+      flex-direction: column;
     }
 
-    .carta-backdrop.open .carta-3d {
-      transform: translateY(0) scale(1);
+    .card-3d:hover {
+      transform: translateY(-5px);
+      border-color: var(--cyan);
     }
 
-    .carta-hero {
+    .card-img {
+      height: 185px;
       position: relative;
-      height: 165px;
-      width: 100%;
-      background: #09071a;
+      overflow: hidden;
+      background: #14112e;
     }
 
-    .carta-hero img {
+    .card-img img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
 
-    .carta-cat-badge {
+    .badge-cat {
       position: absolute;
       top: 12px;
       left: 12px;
       background: rgba(9, 7, 26, 0.88);
       color: var(--yellow);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 0.28rem 0.72rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 0.3rem 0.75rem;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
     }
 
-    .carta-close {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(9, 7, 26, 0.85);
-      color: #fff;
-      font-size: 1.1rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .card-body {
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
     }
 
-    .carta-close:hover {
-      background: var(--pink);
-      border-color: #fff;
-    }
-
-    .carta-body {
-      padding: 1.1rem 1.2rem 1.25rem;
-    }
-
-    .carta-title {
-      font-size: 1.32rem;
+    .card-title {
+      font-size: 1.22rem;
       font-weight: 900;
-      color: #fff;
-      margin-bottom: 0.2rem;
+      margin-bottom: 0.25rem;
     }
 
-    .carta-desc {
+    .card-desc {
       font-size: 0.86rem;
       color: #cbd5e1;
-      margin-bottom: 0.85rem;
+      margin-bottom: 0.75rem;
       line-height: 1.35;
     }
 
-    .carta-menu {
-      background: rgba(0, 0, 0, 0.32);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 0.7rem 0.85rem;
-      margin-bottom: 0.95rem;
-      max-height: 175px;
-      overflow-y: auto;
+    .menu-box {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.85rem;
+      flex: 1;
     }
 
-    .carta-menu-title {
-      font-size: 0.74rem;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .menu-box-title {
+      font-size: 0.75rem;
+      font-weight: 800;
       color: var(--cyan);
-      margin-bottom: 0.4rem;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
-    .carta-dish {
+    .menu-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 0.6rem;
-      font-size: 0.85rem;
-      padding: 0.28rem 0;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+      font-size: 0.84rem;
+      padding: 0.24rem 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
     }
 
-    .carta-dish:last-child {
+    .menu-item:last-child {
       border-bottom: none;
     }
 
-    .carta-price {
+    .menu-price {
       color: var(--yellow);
       font-weight: 900;
       white-space: nowrap;
     }
 
-    .carta-actions {
+    .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.55rem;
+      gap: 0.5rem;
     }
 
-    .carta-btn {
-      padding: 0.62rem 0.5rem;
-      border-radius: 13px;
-      text-decoration: none;
+    .act-btn {
+      padding: 0.58rem;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
       font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-call {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-wa {
+      background: #25d366;
+      color: #052e16;
+    }
+
+    .btn-route {
+      background: var(--yellow);
+      color: #1a1a2e;
+    }
+
+    .btn-pin {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Pines y popup satelital */
+    .custom-pin-wrap {
+      background: transparent;
+      border: none;
+    }
+
+    .gastro-pin {
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: var(--pink);
+      border: 2.5px solid var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .gastro-pin i {
+      transform: rotate(45deg);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #14112e !important;
+      color: #fff !important;
+      border: 1px solid rgba(0, 245, 212, 0.45) !important;
+      border-radius: 18px !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 265px !important;
+    }
+
+    .leaflet-popup-tip {
+      background: #14112e !important;
+    }
+
+    .popup-hero {
+      height: 115px;
+      position: relative;
+      background: #09071a;
+    }
+
+    .popup-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .popup-body {
+      padding: 0.75rem;
+    }
+
+    .popup-dish {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.79rem;
+      padding: 0.16rem 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .popup-dish:last-child {
+      border-bottom: none;
+    }
+
+    .popup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.35rem;
+      margin-top: 0.65rem;
+    }
+
+    .pop-btn {
+      padding: 0.45rem 0.3rem;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 0.73rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
-      border: none;
-      cursor: pointer;
+      gap: 0.25rem;
     }
 
-    .c-call { background: #3b82f6; color: #fff; box-shadow: 0 3px 0 #1d4ed8; }
-    .c-wa { background: #25d366; color: #052e16; box-shadow: 0 3px 0 #15803d; }
-    .c-route { background: var(--yellow); color: #1a1a2e; box-shadow: 0 3px 0 #b59f00; }
-    .c-gmaps { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
+    .pop-call { background: #3b82f6; color: #fff; }
+    .pop-wa { background: #25d366; color: #052e16; }
+    .pop-gmaps { background: var(--yellow); color: #1a1a2e; }
 
-    @media (max-width: 640px) {
-      header {
-        padding: 0.55rem 0.75rem;
-      }
-      .logo span {
-        display: none;
-      }
-      .search-wrap {
-        max-width: none;
-        flex: 1 1 140px;
-      }
-      .btn-3d {
-        padding: 0.5rem 0.7rem;
-        font-size: 0.76rem;
-      }
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--glass);
+      border: 1px dashed var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+      text-align: center;
+      color: #cbd5e1;
     }
   </style>
 </head>
@@ -498,7 +556,7 @@
       <input
         type="text"
         id="buscadorInput"
-        placeholder="Buscar negocio o plato..."
+        placeholder="Buscar negocio o plato (ej. tacacho, pollería)..."
         autocomplete="off"
         oninput="manejarBusqueda()"
         onfocus="manejarBusqueda()"
@@ -509,10 +567,9 @@
       <div class="search-dropdown" id="searchDropdown"></div>
     </div>
 
-    <div class="header-controls">
-      <button type="button" class="btn-3d btn-music" id="btnMusica" onclick="alternarMusica()" title="Música de fondo amigable">
-        <i class="ph-bold ph-speaker-high" id="iconoMusica"></i>
-        <span id="textoMusica">Música</span>
+    <div class="header-actions">
+      <button type="button" class="btn-3d btn-cyan" id="btnToggleMapa" onclick="alternarMapa()">
+        <i class="ph-bold ph-map-trifold"></i> Ver Mapa
       </button>
       <button type="button" class="btn-3d btn-yellow" onclick="sortearNegocio()">
         <i class="ph-bold ph-dice-five"></i> ¿Dónde como?
@@ -520,121 +577,48 @@
     </div>
   </header>
 
-  <div id="map"></div>
+  <div class="container">
+    <section class="map-section" id="mapSection">
+      <div class="map-topbar">
+        <div class="map-badges">
+          <span class="pill-info" id="zoomIndicador">Zoom: 18x</span>
+          <button type="button" class="mini-btn active" id="btnCapaSatelite" onclick="cambiarCapa('satelite')">
+            <i class="ph-bold ph-satellite"></i> Satélite HD
+          </button>
+          <button type="button" class="mini-btn" id="btnCapaCalles" onclick="cambiarCapa('calles')">
+            <i class="ph-bold ph-map-pin-line"></i> Calles + Satélite
+          </button>
+          <button type="button" class="mini-btn" onclick="zoomCasasActual()">
+            <i class="ph-bold ph-house-line"></i> Zoom casas
+          </button>
+        </div>
+        <button type="button" class="mini-btn" onclick="ocultarMapa()">
+          <i class="ph-bold ph-x"></i> Ocultar mapa
+        </button>
+      </div>
+      <div id="map"></div>
+    </section>
 
-  <div class="map-hud-bottom">
-    <span class="hud-pill" id="zoomIndicador">Zoom: 17x</span>
-    <button type="button" class="hud-btn active" id="btnCapaSatelite" onclick="cambiarCapa('satelite')">
-      <i class="ph-bold ph-satellite"></i> Satélite HD
-    </button>
-    <button type="button" class="hud-btn" id="btnCapaCalles" onclick="cambiarCapa('calles')">
-      <i class="ph-bold ph-map-pin-line"></i> Calles + Satélite
-    </button>
-    <button type="button" class="hud-btn" onclick="zoomCasasActual()">
-      <i class="ph-bold ph-house-line"></i> Zoom casas
-    </button>
-    <button type="button" class="hud-btn" onclick="centrarTodos()">
-      <i class="ph-bold ph-crosshair"></i> Ver todos
-    </button>
-  </div>
-
-  <!-- Carta oculta del negocio: solo se abre al hacer clic en un negocio -->
-  <div class="carta-backdrop" id="cartaBackdrop" onclick="cerrarCartaSiFondo(event)">
-    <div class="carta-3d" id="cartaContenido"></div>
+    <div class="cards-grid" id="cardsGrid"></div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypTwp_WNCh1fAKRpj4TJgO00MO0j3jukAMdf_Q2km4JO76vI4f3uN-HbpsYTbO_Klj/exec";
 
-    /* --- Música de fondo alegre y suave (Web Audio API sin dependencias externas) --- */
-    const MusicaFondo = (() => {
-      let ctx = null;
-      let timer = null;
-      let activa = false;
-      let paso = 0;
-
-      // Melodía suave y animada en Do mayor / La menor (frecuencias en Hz)
-      const notas = [
-        523.25, 659.25, 783.99, 659.25,
-        587.33, 698.46, 880.00, 698.46,
-        493.88, 587.33, 783.99, 587.33,
-        523.25, 659.25, 783.99, 1046.50
-      ];
-
-      function tocarNota(freq) {
-        if (!ctx) return;
-        const ahora = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, ahora);
-
-        gain.gain.setValueAtTime(0.0001, ahora);
-        gain.gain.exponentialRampToValueAtTime(0.025, ahora + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.42);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ahora);
-        osc.stop(ahora + 0.45);
+    function formatearSoles(precio) {
+      if (precio === null || precio === undefined) return "S/ 0.00";
+      const texto = String(precio).trim();
+      if (!texto) return "S/ 0.00";
+      if (/^s\s*\//i.test(texto)) return texto.replace(/^s\s*\/\s*/i, "S/ ");
+      const limpio = texto.replace(/,/g, ".");
+      const numero = parseFloat(limpio);
+      if (!isNaN(numero) && /^-?\d+(\.\d+)?$/.test(limpio)) {
+        return `S/ ${numero.toFixed(2)}`;
       }
-
-      function iniciar() {
-        if (!ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          ctx = new AudioCtx();
-        }
-        if (ctx.state === "suspended") {
-          ctx.resume();
-        }
-        if (timer) clearInterval(timer);
-        activa = true;
-        tocarNota(notas[paso % notas.length]);
-        paso++;
-        timer = setInterval(() => {
-          if (activa && ctx && ctx.state === "running") {
-            tocarNota(notas[paso % notas.length]);
-            paso++;
-          }
-        }, 480);
-        actualizarBoton(true);
-      }
-
-      function detener() {
-        activa = false;
-        if (timer) {
-          clearInterval(timer);
-          timer = null;
-        }
-        actualizarBoton(false);
-      }
-
-      function alternar() {
-        if (activa) detener();
-        else iniciar();
-      }
-
-      function actualizarBoton(encendida) {
-        const btn = document.getElementById("btnMusica");
-        const ico = document.getElementById("iconoMusica");
-        const txt = document.getElementById("textoMusica");
-        if (!btn || !ico || !txt) return;
-        btn.classList.toggle("playing", encendida);
-        ico.className = encendida ? "ph-bold ph-speaker-simple-high" : "ph-bold ph-speaker-slash";
-        txt.textContent = encendida ? "Sonando" : "Música";
-      }
-
-      return { alternar, estaActiva: () => activa };
-    })();
-
-    function alternarMusica() {
-      MusicaFondo.alternar();
+      return `S/ ${texto}`;
     }
 
-    /* --- Íconos por clasificación --- */
     const ICONOS_POR_CATEGORIA = {
       "amazónico": "ph-fill ph-leaf",
       "pollería": "ph-fill ph-drumstick",
@@ -643,6 +627,7 @@
       "fast food": "ph-fill ph-hamburger",
       "parrillas": "ph-fill ph-flame",
       "chifa & wok": "ph-fill ph-bowl-steam",
+      "chifa": "ph-fill ph-bowl-steam",
       "pizzería": "ph-fill ph-pizza"
     };
 
@@ -669,8 +654,8 @@
     ];
 
     const demoPlatos = [
-      { plato: "Tacacho con cecina", precio: "S/ 22.00", negocio: "El Encanto Amazónico" },
-      { plato: "Juane de gallina chacra", precio: "S/ 18.00", negocio: "El Encanto Amazónico" }
+      { plato: "Tacacho con cecina", precio: "22.00", negocio: "El Encanto Amazónico" },
+      { plato: "Juane de gallina chacra", precio: "18.00", negocio: "El Encanto Amazónico" }
     ];
 
     let negocios = JSON.parse(localStorage.getItem("gastromap_negocios"));
@@ -681,42 +666,98 @@
 
     let terminoBusqueda = "";
     let ultimoFoco = { lat: -9.2952, lng: -75.9985 };
+    let mapaInicializado = false;
+    let map = null;
+    let pinsLayer = null;
+    let grupoSateliteHD = null;
+    let capaCallesHibrida = null;
+    const marcadoresPorId = new Map();
 
-    const map = L.map("map", {
-      zoomControl: true,
-      maxZoom: 20,
-      minZoom: 4
-    }).setView([ultimoFoco.lat, ultimoFoco.lng], 17);
-
-    const capaSateliteBase = L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        attribution: "Esri Satellite HD",
-        maxZoom: 20,
-        maxNativeZoom: 19
+    function inicializarMapaSiHaceFalta() {
+      if (mapaInicializado) {
+        setTimeout(() => map.invalidateSize(), 120);
+        return;
       }
-    );
 
-    const capaEtiquetasSatelite = L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-      {
+      map = L.map("map", {
+        zoomControl: true,
         maxZoom: 20,
-        maxNativeZoom: 19
-      }
-    );
+        minZoom: 4
+      }).setView([ultimoFoco.lat, ultimoFoco.lng], 18);
 
-    const capaCallesHibrida = L.tileLayer(
-      "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
-      {
-        attribution: "Satellite Hybrid",
-        maxZoom: 20,
-        maxNativeZoom: 20
-      }
-    );
+      const capaSateliteBase = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "Esri Satellite HD",
+          maxZoom: 20,
+          maxNativeZoom: 19
+        }
+      );
 
-    const grupoSateliteHD = L.layerGroup([capaSateliteBase, capaEtiquetasSatelite]).addTo(map);
+      const capaEtiquetasSatelite = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 20,
+          maxNativeZoom: 19
+        }
+      );
+
+      capaCallesHibrida = L.tileLayer(
+        "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+        {
+          attribution: "Satellite Hybrid",
+          maxZoom: 20,
+          maxNativeZoom: 20
+        }
+      );
+
+      grupoSateliteHD = L.layerGroup([capaSateliteBase, capaEtiquetasSatelite]).addTo(map);
+      pinsLayer = L.layerGroup().addTo(map);
+
+      map.on("zoomend", actualizarIndicadorZoom);
+      actualizarIndicadorZoom();
+      mapaInicializado = true;
+      renderPines();
+    }
+
+    function mostrarMapa(lat, lng, zoomNivel = 19, claveMarcador = "") {
+      const sec = document.getElementById("mapSection");
+      sec.classList.add("visible");
+      document.getElementById("btnToggleMapa").innerHTML = `<i class="ph-bold ph-eye-slash"></i> Ocultar Mapa`;
+
+      inicializarMapaSiHaceFalta();
+
+      const latNum = parseFloat(lat);
+      const lngNum = parseFloat(lng);
+      if (!isNaN(latNum) && !isNaN(lngNum)) {
+        ultimoFoco = { lat: latNum, lng: lngNum };
+        setTimeout(() => {
+          map.invalidateSize();
+          map.flyTo([latNum, lngNum], zoomNivel, { duration: 0.9 });
+          if (claveMarcador && marcadoresPorId.has(String(claveMarcador))) {
+            setTimeout(() => marcadoresPorId.get(String(claveMarcador)).openPopup(), 420);
+          }
+        }, 120);
+      }
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function ocultarMapa() {
+      document.getElementById("mapSection").classList.remove("visible");
+      document.getElementById("btnToggleMapa").innerHTML = `<i class="ph-bold ph-map-trifold"></i> Ver Mapa`;
+    }
+
+    function alternarMapa() {
+      const visible = document.getElementById("mapSection").classList.contains("visible");
+      if (visible) {
+        ocultarMapa();
+      } else {
+        mostrarMapa(ultimoFoco.lat, ultimoFoco.lng, 18);
+      }
+    }
 
     function cambiarCapa(tipo) {
+      if (!mapaInicializado) return;
       const btnSat = document.getElementById("btnCapaSatelite");
       const btnCal = document.getElementById("btnCapaCalles");
 
@@ -733,16 +774,18 @@
       }
     }
 
-    const pinsLayer = L.layerGroup().addTo(map);
-
     function actualizarIndicadorZoom() {
+      if (!map) return;
       const z = map.getZoom();
-      const nivel = z >= 18 ? `${z}x · Casas` : `${z}x · Satélite`;
-      document.getElementById("zoomIndicador").textContent = `Zoom: ${nivel}`;
+      const etiqueta = z >= 18 ? `${z}x · Casas` : `${z}x · Satélite`;
+      document.getElementById("zoomIndicador").textContent = `Zoom: ${etiqueta}`;
     }
 
-    map.on("zoomend", actualizarIndicadorZoom);
-    actualizarIndicadorZoom();
+    function zoomCasasActual() {
+      if (!map) return;
+      const c = map.getCenter();
+      map.flyTo([c.lat, c.lng], 19, { duration: 0.8 });
+    }
 
     async function sincronizarRemoto() {
       try {
@@ -756,7 +799,8 @@
           platos = data.platos;
           localStorage.setItem("gastromap_platos", JSON.stringify(platos));
         }
-        renderPines();
+        renderTarjetas();
+        if (mapaInicializado) renderPines();
       } catch (e) {
         console.error(e);
       }
@@ -770,9 +814,10 @@
         const nombreMatch = String(n.nombre || "").toLowerCase().includes(q);
         const catMatch = String(n.categoria || "").toLowerCase().includes(q);
         const descMatch = String(n.descripcion || "").toLowerCase().includes(q);
-        const platoMatch = platos.some(p =>
-          String(p.negocio || "").toLowerCase().trim() === String(n.nombre || "").toLowerCase().trim() &&
-          String(p.plato || "").toLowerCase().includes(q)
+        const platoMatch = platos.some(
+          p =>
+            String(p.negocio || "").toLowerCase().trim() === String(n.nombre || "").toLowerCase().trim() &&
+            String(p.plato || "").toLowerCase().includes(q)
         );
         return nombreMatch || catMatch || descMatch || platoMatch;
       });
@@ -782,7 +827,8 @@
       const input = document.getElementById("buscadorInput");
       terminoBusqueda = input.value;
       document.getElementById("btnLimpiarBusqueda").classList.toggle("visible", terminoBusqueda.length > 0);
-      renderPines();
+      renderTarjetas();
+      if (mapaInicializado) renderPines();
       renderDropdown();
     }
 
@@ -791,7 +837,8 @@
       terminoBusqueda = "";
       document.getElementById("btnLimpiarBusqueda").classList.remove("visible");
       document.getElementById("searchDropdown").classList.remove("open");
-      renderPines();
+      renderTarjetas();
+      if (mapaInicializado) renderPines();
     }
 
     function renderDropdown() {
@@ -811,7 +858,7 @@
           String(n.categoria || "").toLowerCase().includes(q)
         ) {
           sugerencias.push({
-            index: idx,
+            clave: String(n.id || `${n.nombre}_${idx}`),
             etiqueta: n.nombre,
             sub: n.categoria || "Negocio",
             tipo: "Negocio",
@@ -824,13 +871,13 @@
 
       platos.forEach(p => {
         if (String(p.plato || "").toLowerCase().includes(q)) {
-          const negIdx = negocios.findIndex(
+          const idxNeg = negocios.findIndex(
             n => String(n.nombre || "").toLowerCase().trim() === String(p.negocio || "").toLowerCase().trim()
           );
-          const negObj = negIdx >= 0 ? negocios[negIdx] : null;
+          const negObj = idxNeg >= 0 ? negocios[idxNeg] : null;
           sugerencias.push({
-            index: negIdx >= 0 ? negIdx : 0,
-            etiqueta: `${p.plato} · ${p.precio}`,
+            clave: negObj ? String(negObj.id || `${negObj.nombre}_${idxNeg}`) : "",
+            etiqueta: `${p.plato} · ${formatearSoles(p.precio)}`,
             sub: p.negocio,
             tipo: "Plato",
             lat: negObj ? parseFloat(negObj.lat) : ultimoFoco.lat,
@@ -847,7 +894,7 @@
       }
 
       dd.innerHTML = sugerencias.slice(0, 8).map(s => `
-        <div class="search-item" onclick="seleccionarSugerencia(${s.index}, '${String(s.texto).replace(/'/g, "\\'")}', ${s.lat}, ${s.lng})">
+        <div class="search-item" onclick="seleccionarSugerencia('${s.clave.replace(/'/g, "\\'")}', '${String(s.texto).replace(/'/g, "\\'")}', ${s.lat}, ${s.lng})">
           <div>
             <b>${s.etiqueta}</b>
             <div style="font-size:0.74rem; color:#94a3b8;">${s.sub}</div>
@@ -858,19 +905,14 @@
       dd.classList.add("open");
     }
 
-    function seleccionarSugerencia(idxNegocio, texto, lat, lng) {
+    function seleccionarSugerencia(clave, texto, lat, lng) {
       document.getElementById("buscadorInput").value = texto;
       terminoBusqueda = texto;
       document.getElementById("btnLimpiarBusqueda").classList.add("visible");
       document.getElementById("searchDropdown").classList.remove("open");
-      renderPines();
-
+      renderTarjetas();
       if (!isNaN(lat) && !isNaN(lng)) {
-        ultimoFoco = { lat, lng };
-        map.flyTo([lat, lng], 19, { duration: 1.0 });
-      }
-      if (negocios[idxNegocio]) {
-        setTimeout(() => abrirCartaNegocio(negocios[idxNegocio]), 420);
+        mostrarMapa(lat, lng, 19, clave);
       }
     }
 
@@ -880,110 +922,129 @@
       }
     });
 
-    /* --- Carta del negocio: oculta hasta dar clic --- */
-    function abrirCartaNegocio(n) {
-      if (!n) return;
+    function renderTarjetas() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = "";
+
+      const lista = obtenerNegociosFiltrados();
+      if (!lista.length) {
+        grid.innerHTML = `<div class="empty-state">No se encontraron negocios ni platos con "<b>${terminoBusqueda}</b>".</div>`;
+        return;
+      }
+
+      lista.forEach((n, idx) => {
+        const platosDelNegocio = platos.filter(
+          p => String(p.negocio || "").toLowerCase().trim() === String(n.nombre || "").toLowerCase().trim()
+        );
+
+        const platosHtml = platosDelNegocio.length
+          ? platosDelNegocio
+              .map(p => `<div class="menu-item"><span>${p.plato}</span><span class="menu-price">${formatearSoles(p.precio)}</span></div>`)
+              .join("")
+          : `<div style="font-size:0.8rem; color:#94a3b8;">Sin platos registrados aún</div>`;
+
+        const iconoCat = obtenerIconoCategoria(n.categoria);
+        const clave = String(n.id || `${n.nombre}_${idx}`);
+        const waNum = String(n.whatsapp || "").replace(/\D/g, "");
+        const waMsg = encodeURIComponent(`Hola *${n.nombre}*, los vi en GastroMap 3D.`);
+        const linkWa = `https://wa.me/${waNum}?text=${waMsg}`;
+        const linkTel = `tel:${String(n.telefono || "").trim()}`;
+        const linkRuta = `https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lng}`;
+        const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
+
+        const card = document.createElement("div");
+        card.className = "card-3d";
+        card.innerHTML = `
+          <div class="card-img">
+            <img src="${fotoSegura}" alt="${n.nombre}" onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'">
+            <span class="badge-cat"><i class="${iconoCat}"></i> ${n.categoria || "Restaurante"}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${n.nombre}</h3>
+            <p class="card-desc">${n.descripcion || ""}</p>
+            <div class="menu-box">
+              <div class="menu-box-title">Platos del Negocio</div>
+              ${platosHtml}
+            </div>
+            <div class="actions">
+              <a href="${linkTel}" class="act-btn btn-call"><i class="ph-bold ph-phone-call"></i> Llamar</a>
+              <a href="${linkWa}" target="_blank" rel="noopener" class="act-btn btn-wa"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp</a>
+              <a href="${linkRuta}" target="_blank" rel="noopener" class="act-btn btn-route"><i class="ph-bold ph-navigation-arrow"></i> Ruta</a>
+              <button type="button" class="act-btn btn-pin" onclick="mostrarMapa(${n.lat}, ${n.lng}, 19, '${clave.replace(/'/g, "\\'")}')">
+                <i class="ph-bold ph-crosshair"></i> Mapa
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function construirPopupHtml(n) {
       const platosDelNegocio = platos.filter(
         p => String(p.negocio || "").toLowerCase().trim() === String(n.nombre || "").toLowerCase().trim()
       );
 
       const platosHtml = platosDelNegocio.length
         ? platosDelNegocio
-            .map(p => `<div class="carta-dish"><span>${p.plato}</span><span class="carta-price">${p.precio}</span></div>`)
+            .map(p => `<div class="popup-dish"><span>${p.plato}</span><span class="menu-price">${formatearSoles(p.precio)}</span></div>`)
             .join("")
-        : `<div style="font-size:0.8rem; color:#94a3b8;">Sin platos registrados aún</div>`;
+        : `<div style="font-size:0.76rem; color:#94a3b8;">Sin platos registrados aún</div>`;
 
       const iconoCat = obtenerIconoCategoria(n.categoria);
       const waNum = String(n.whatsapp || "").replace(/\D/g, "");
       const waMsg = encodeURIComponent(`Hola *${n.nombre}*, los vi en GastroMap 3D.`);
       const linkWa = `https://wa.me/${waNum}?text=${waMsg}`;
       const linkTel = `tel:${String(n.telefono || "").trim()}`;
-      const linkRuta = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${n.lat},${n.lng}`)}`;
-      const linkUbicacion = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n.lat},${n.lng}`)}`;
+      const linkGoogleMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n.lat},${n.lng}`)}`;
       const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
 
-      document.getElementById("cartaContenido").innerHTML = `
-        <div class="carta-hero">
+      return `
+        <div class="popup-hero">
           <img src="${fotoSegura}" alt="${n.nombre}" onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'">
-          <span class="carta-cat-badge"><i class="${iconoCat}"></i> ${n.categoria || "Restaurante"}</span>
-          <button type="button" class="carta-close" onclick="cerrarCarta()" title="Cerrar">
-            <i class="ph-bold ph-x"></i>
-          </button>
+          <span class="badge-cat" style="top:8px; left:8px;"><i class="${iconoCat}"></i> ${n.categoria || "Restaurante"}</span>
         </div>
-        <div class="carta-body">
-          <h2 class="carta-title">${n.nombre}</h2>
-          <p class="carta-desc">${n.descripcion || ""}</p>
-          <div class="carta-menu">
-            <div class="carta-menu-title"><i class="ph-bold ph-fork-knife"></i> Platos del negocio</div>
+        <div class="popup-body">
+          <b style="color:#fee440; font-size:1rem;">${n.nombre}</b>
+          <p style="font-size:0.78rem; color:#cbd5e1; margin:3px 0 8px;">${n.descripcion || ""}</p>
+          <div style="background:rgba(255,255,255,0.06); border-radius:10px; padding:0.45rem 0.6rem;">
+            <div style="font-size:0.68rem; font-weight:800; color:#00f5d4; text-transform:uppercase; margin-bottom:2px;">Platos del negocio</div>
             ${platosHtml}
           </div>
-          <div class="carta-actions">
-            <a href="${linkTel}" class="carta-btn c-call"><i class="ph-bold ph-phone-call"></i> Llamar</a>
-            <a href="${linkWa}" target="_blank" rel="noopener" class="carta-btn c-wa"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp</a>
-            <a href="${linkRuta}" target="_blank" rel="noopener" class="carta-btn c-route"><i class="ph-bold ph-navigation-arrow"></i> Ruta</a>
-            <a href="${linkUbicacion}" target="_blank" rel="noopener" class="carta-btn c-gmaps"><i class="ph-bold ph-map-pin"></i> Ubicación</a>
+          <div class="popup-actions">
+            <a href="${linkTel}" class="pop-btn pop-call"><i class="ph-bold ph-phone-call"></i> Llamar</a>
+            <a href="${linkWa}" target="_blank" rel="noopener" class="pop-btn pop-wa"><i class="ph-bold ph-whatsapp-logo"></i> WhatsApp</a>
+            <a href="${linkGoogleMaps}" target="_blank" rel="noopener" class="pop-btn pop-gmaps"><i class="ph-bold ph-map-trifold"></i> Ubicación</a>
           </div>
         </div>
       `;
-
-      document.getElementById("cartaBackdrop").classList.add("open");
     }
-
-    function cerrarCarta() {
-      document.getElementById("cartaBackdrop").classList.remove("open");
-    }
-
-    function cerrarCartaSiFondo(e) {
-      if (e.target.id === "cartaBackdrop") {
-        cerrarCarta();
-      }
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") cerrarCarta();
-    });
 
     function renderPines() {
+      if (!mapaInicializado) return;
       pinsLayer.clearLayers();
+      marcadoresPorId.clear();
 
       const lista = obtenerNegociosFiltrados();
-      lista.forEach(n => {
+      lista.forEach((n, idx) => {
         const latNum = parseFloat(n.lat);
         const lngNum = parseFloat(n.lng);
         if (isNaN(latNum) || isNaN(lngNum)) return;
 
         const iconoCat = obtenerIconoCategoria(n.categoria);
+        const clave = String(n.id || `${n.nombre}_${idx}`);
         const pinIcon = L.divIcon({
           className: "custom-pin-wrap",
           html: `<div class="gastro-pin" title="${n.nombre}"><i class="${iconoCat}"></i></div>`,
-          iconSize: [36, 36],
-          iconAnchor: [18, 36]
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+          popupAnchor: [0, -34]
         });
 
         const marker = L.marker([latNum, lngNum], { icon: pinIcon }).addTo(pinsLayer);
-        marker.on("click", () => {
-          ultimoFoco = { lat: latNum, lng: lngNum };
-          abrirCartaNegocio(n);
-        });
+        marker.bindPopup(construirPopupHtml(n), { maxWidth: 280 });
+        marcadoresPorId.set(clave, marker);
       });
-    }
-
-    function zoomCasasActual() {
-      const centro = map.getCenter();
-      map.flyTo([centro.lat, centro.lng], 19, { duration: 0.9 });
-    }
-
-    function centrarTodos() {
-      const validos = obtenerNegociosFiltrados().filter(
-        n => !isNaN(parseFloat(n.lat)) && !isNaN(parseFloat(n.lng))
-      );
-      if (!validos.length) return;
-      if (validos.length === 1) {
-        map.flyTo([parseFloat(validos[0].lat), parseFloat(validos[0].lng)], 18, { duration: 0.9 });
-        return;
-      }
-      const bounds = L.latLngBounds(validos.map(n => [parseFloat(n.lat), parseFloat(n.lng)]));
-      map.fitBounds(bounds.pad(0.25), { maxZoom: 18 });
     }
 
     function sortearNegocio() {
@@ -992,16 +1053,13 @@
       );
       if (!lista.length) return;
 
-      const elegido = lista[Math.floor(Math.random() * lista.length)];
-      const latNum = parseFloat(elegido.lat);
-      const lngNum = parseFloat(elegido.lng);
-      ultimoFoco = { lat: latNum, lng: lngNum };
-
-      map.flyTo([latNum, lngNum], 19, { duration: 1.0 });
-      setTimeout(() => abrirCartaNegocio(elegido), 450);
+      const idx = Math.floor(Math.random() * lista.length);
+      const elegido = lista[idx];
+      const clave = String(elegido.id || `${elegido.nombre}_${idx}`);
+      mostrarMapa(parseFloat(elegido.lat), parseFloat(elegido.lng), 19, clave);
     }
 
-    renderPines();
+    renderTarjetas();
     sincronizarRemoto();
   </script>
 </body>
