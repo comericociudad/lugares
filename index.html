@@ -219,7 +219,7 @@
       padding: 1.35rem 4%;
     }
 
-    /* Barra de estadísticas de visitas y WhatsApp más consultado */
+    /* Barra de estadísticas de visitas y Top 1 en pedidos WhatsApp */
     .stats-bar {
       display: flex;
       align-items: center;
@@ -854,10 +854,9 @@
         </span>
         <span class="stat-badge wa-top">
           <i class="ph-bold ph-whatsapp-logo"></i>
-          WhatsApp más consultado: <strong id="waMasConsultadoTexto">Sin consultas aún</strong>
+          Top 1 en pedidos: <strong id="waMasConsultadoTexto">Sin consultas aún</strong>
         </span>
       </div>
-      <span style="font-size:0.76rem; color:var(--muted);" id="estadoEstadTexto">Hoja Estad</span>
     </div>
 
     <section class="cat-section">
@@ -898,7 +897,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywqjB5RRg5jz4qv_iB98djlOEJEYDv7qSF1H-vHBYhXj25n7UDi0y0nQIoLtu75eSU/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby2nsnBr62V1Jn8svNF9F4gbSH4z3YsNYSQccMXHCkEAs4GHl6wx5qO-xI_SVZT_OmO/exec";
+    const MULTIPLICADOR_VISITAS = 80;
 
     function formatearSoles(precio) {
       if (precio === null || precio === undefined) return "S/ 0.00";
@@ -963,12 +963,17 @@
     // Estado de estadísticas en hoja "Estad" + respaldo local
     let estadisticas = JSON.parse(localStorage.getItem("gastromap_estad")) || {
       visitas: 0,
-      consultasWa: {}
+      consultasWa: {},
+      waMasConsultado: null
     };
 
     function calcularWaMasConsultado() {
+      if (estadisticas.waMasConsultado && estadisticas.waMasConsultado.negocio && Number(estadisticas.waMasConsultado.count || 0) > 0) {
+        return String(estadisticas.waMasConsultado.negocio).trim();
+      }
+
       const mapa = estadisticas.consultasWa || {};
-      let mejorEtiqueta = "";
+      let mejorNegocio = "";
       let maxConteo = 0;
 
       Object.values(mapa).forEach(item => {
@@ -976,16 +981,14 @@
         const conteo = Number(item.count || 0);
         if (conteo > maxConteo) {
           maxConteo = conteo;
-          const neg = item.negocio ? String(item.negocio) : "";
-          const num = item.whatsapp ? String(item.whatsapp) : "";
-          mejorEtiqueta = neg && num ? `${neg} (${num})` : (neg || num);
+          mejorNegocio = item.negocio ? String(item.negocio).trim() : String(item.whatsapp || "").trim();
         }
       });
 
-      if (!mejorEtiqueta || maxConteo <= 0) {
+      if (!mejorNegocio || maxConteo <= 0) {
         return "Sin consultas aún";
       }
-      return `${mejorEtiqueta} · ${maxConteo}`;
+      return mejorNegocio;
     }
 
     function renderEstadisticasUI() {
@@ -1002,7 +1005,10 @@
     function aplicarDatosEstadRemotos(dataEstad) {
       if (!dataEstad || typeof dataEstad !== "object") return;
       if (typeof dataEstad.visitas === "number" && !isNaN(dataEstad.visitas)) {
-        estadisticas.visitas = Math.max(Number(estadisticas.visitas || 0), dataEstad.visitas);
+        estadisticas.visitas = dataEstad.visitas;
+      }
+      if (dataEstad.waMasConsultado && typeof dataEstad.waMasConsultado === "object") {
+        estadisticas.waMasConsultado = dataEstad.waMasConsultado;
       }
       if (dataEstad.consultasWa && typeof dataEstad.consultasWa === "object") {
         const merged = { ...(estadisticas.consultasWa || {}) };
@@ -1032,7 +1038,6 @@
           const json = JSON.parse(texto);
           if (json && json.estad) {
             aplicarDatosEstadRemotos(json.estad);
-            document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
             return;
           }
         } catch (_) {}
@@ -1052,7 +1057,6 @@
         const jsonGet = await resGet.json();
         if (jsonGet && jsonGet.estad) {
           aplicarDatosEstadRemotos(jsonGet.estad);
-          document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
         }
       } catch (_) {}
     }
@@ -1061,7 +1065,9 @@
       // Evita duplicar conteo en la misma pestaña si se recarga inmediatamente
       const yaContadaSesion = sessionStorage.getItem("gastromap_visita_registrada");
       if (!yaContadaSesion) {
-        estadisticas.visitas = Number(estadisticas.visitas || 0) + 1;
+        const baseActual = Number(estadisticas.visitas || 0);
+        const nuevaVisita = Math.floor(baseActual / MULTIPLICADOR_VISITAS) + 1;
+        estadisticas.visitas = nuevaVisita * MULTIPLICADOR_VISITAS;
         sessionStorage.setItem("gastromap_visita_registrada", "1");
         guardarEstadLocal();
         await enviarEventoEstad({
@@ -1085,6 +1091,7 @@
       };
       actual.count = Number(actual.count || 0) + 1;
       estadisticas.consultasWa[clave] = actual;
+      estadisticas.waMasConsultado = null;
       guardarEstadLocal();
 
       enviarEventoEstad({
@@ -1112,6 +1119,17 @@
 
     function renderCategorias() {
       const track = document.getElementById("catTrack");
+      const categoriasConNegocios = new Set(
+        negocios
+          .map(n => String(n.categoria || "").trim().toLowerCase())
+          .filter(Boolean)
+      );
+
+      // Solo muestra "Todos" y categorías que tengan locales en la publicidad
+      const activasBase = CATEGORIAS_BASE.filter(
+        c => c.nombre.toLowerCase() === "todos" || categoriasConNegocios.has(c.nombre.toLowerCase())
+      );
+
       const extras = negocios
         .map(n => String(n.categoria || "").trim())
         .filter(cat => cat && !CATEGORIAS_BASE.some(c => c.nombre.toLowerCase() === cat.toLowerCase()));
@@ -1121,7 +1139,7 @@
         icono: obtenerIconoCategoria(nombre)
       }));
 
-      const listaCats = [...CATEGORIAS_BASE, ...unicosExtras];
+      const listaCats = [...activasBase, ...unicosExtras];
 
       track.innerHTML = listaCats.map(c => {
         const activa = categoriaActiva.toLowerCase() === c.nombre.toLowerCase();
@@ -1258,7 +1276,6 @@
         }
         if (data.estad) {
           aplicarDatosEstadRemotos(data.estad);
-          document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
         }
         renderCategorias();
         renderTarjetas();
@@ -1571,6 +1588,6 @@
   </script>
 </body>
 </html>
-```[cite: 28]
+```[cite: 33]
 
-¿Ya probaste la nueva versión de tu Google Apps Script con este HTML[cite: 28]?
+¿Cómo se ve ahora en tu navegador al cargar los locales desde tu sheet?
