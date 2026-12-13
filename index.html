@@ -915,6 +915,17 @@
 
     const CATEGORIAS_BASE = [
       { nombre: "Todos", icono: "ph-fill ph-sparkle" },
+      { nombre: "Jugos y Batidos", icono: "ph-fill ph-pint-glass" },
+      { nombre: "Amazónico", icono: "ph-fill ph-leaf" },
+      { nombre: "Pollería", icono: "ph-fill ph-drumstick" },
+      { nombre: "Cevichería", icono: "ph-fill ph-fish" },
+      { nombre: "Chifa & Wok", icono: "ph-fill ph-bowl-steam" },
+      { nombre: "Café & Postres", icono: "ph-fill ph-coffee" },
+      { nombre: "Parrillas", icono: "ph-fill ph-flame" },
+      { nombre: "Fast Food", icono: "ph-fill ph-hamburger" },
+      { nombre: "Pizzería", icono: "ph-fill ph-pizza" }
+    ];
+
     function obtenerIconoCategoria(categoria) {
       const clave = String(categoria || "").toLowerCase().trim();
       const hallada = CATEGORIAS_BASE.find(c => c.nombre.toLowerCase() === clave);
@@ -1561,3 +1572,5 @@
 </body>
 </html>
 ```[cite: 28]
+
+¿Ya probaste la nueva versión de tu Google Apps Script con este HTML[cite: 28]?
