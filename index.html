@@ -219,6 +219,49 @@
       padding: 1.35rem 4%;
     }
 
+    /* Barra de estadísticas de visitas y WhatsApp más consultado */
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.65rem 1rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.84rem;
+    }
+
+    .stats-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.34rem 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-badge strong {
+      color: var(--brand);
+      font-weight: 800;
+    }
+
+    .stat-badge.wa-top strong {
+      color: #0f7a3c;
+    }
+
     /* Carrusel horizontal de categorías estilo referencia */
     .cat-section {
       margin-bottom: 1.5rem;
@@ -803,6 +846,20 @@
   </header>
 
   <div class="container">
+    <div class="stats-bar" id="statsBar">
+      <div class="stats-group">
+        <span class="stat-badge">
+          <i class="ph-bold ph-eye"></i>
+          Visitas de la página: <strong id="totalVisitasTexto">0</strong>
+        </span>
+        <span class="stat-badge wa-top">
+          <i class="ph-bold ph-whatsapp-logo"></i>
+          WhatsApp más consultado: <strong id="waMasConsultadoTexto">Sin consultas aún</strong>
+        </span>
+      </div>
+      <span style="font-size:0.76rem; color:var(--muted);" id="estadoEstadTexto">Hoja Estad</span>
+    </div>
+
     <section class="cat-section">
       <div class="cat-header-row">
         <h1 class="cat-title-main" id="tituloSeccion">Explorar categorías</h1>
@@ -902,6 +959,141 @@
 
     if (!negocios || negocios.length === 0) negocios = demoNegocios;
     if (!platos || platos.length === 0) platos = demoPlatos;
+
+    // Estado de estadísticas en hoja "Estad" + respaldo local
+    let estadisticas = JSON.parse(localStorage.getItem("gastromap_estad")) || {
+      visitas: 0,
+      consultasWa: {}
+    };
+
+    function calcularWaMasConsultado() {
+      const mapa = estadisticas.consultasWa || {};
+      let mejorEtiqueta = "";
+      let maxConteo = 0;
+
+      Object.values(mapa).forEach(item => {
+        if (!item) return;
+        const conteo = Number(item.count || 0);
+        if (conteo > maxConteo) {
+          maxConteo = conteo;
+          const neg = item.negocio ? String(item.negocio) : "";
+          const num = item.whatsapp ? String(item.whatsapp) : "";
+          mejorEtiqueta = neg && num ? `${neg} (${num})` : (neg || num);
+        }
+      });
+
+      if (!mejorEtiqueta || maxConteo <= 0) {
+        return "Sin consultas aún";
+      }
+      return `${mejorEtiqueta} · ${maxConteo}`;
+    }
+
+    function renderEstadisticasUI() {
+      const totalVisitas = Number(estadisticas.visitas || 0);
+      document.getElementById("totalVisitasTexto").textContent = totalVisitas.toLocaleString("es-PE");
+      document.getElementById("waMasConsultadoTexto").textContent = calcularWaMasConsultado();
+    }
+
+    function guardarEstadLocal() {
+      localStorage.setItem("gastromap_estad", JSON.stringify(estadisticas));
+      renderEstadisticasUI();
+    }
+
+    function aplicarDatosEstadRemotos(dataEstad) {
+      if (!dataEstad || typeof dataEstad !== "object") return;
+      if (typeof dataEstad.visitas === "number" && !isNaN(dataEstad.visitas)) {
+        estadisticas.visitas = Math.max(Number(estadisticas.visitas || 0), dataEstad.visitas);
+      }
+      if (dataEstad.consultasWa && typeof dataEstad.consultasWa === "object") {
+        const merged = { ...(estadisticas.consultasWa || {}) };
+        Object.entries(dataEstad.consultasWa).forEach(([k, v]) => {
+          const prevCount = Number((merged[k] && merged[k].count) || 0);
+          const remCount = Number((v && v.count) || 0);
+          merged[k] = {
+            negocio: (v && v.negocio) || (merged[k] && merged[k].negocio) || "",
+            whatsapp: (v && v.whatsapp) || (merged[k] && merged[k].whatsapp) || k,
+            count: Math.max(prevCount, remCount)
+          };
+        });
+        estadisticas.consultasWa = merged;
+      }
+      guardarEstadLocal();
+    }
+
+    async function enviarEventoEstad(payload) {
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const texto = await res.text();
+        try {
+          const json = JSON.parse(texto);
+          if (json && json.estad) {
+            aplicarDatosEstadRemotos(json.estad);
+            document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
+            return;
+          }
+        } catch (_) {}
+      } catch (e) {
+        console.error("Error enviando a hoja Estad:", e);
+      }
+
+      // Respaldo por GET si el script responde a parámetros query
+      try {
+        const params = new URLSearchParams({
+          action: payload.action || "",
+          sheet: "Estad",
+          negocio: payload.negocio || "",
+          whatsapp: payload.whatsapp || ""
+        });
+        const resGet = await fetch(`${APPS_SCRIPT_URL}?${params.toString()}`);
+        const jsonGet = await resGet.json();
+        if (jsonGet && jsonGet.estad) {
+          aplicarDatosEstadRemotos(jsonGet.estad);
+          document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
+        }
+      } catch (_) {}
+    }
+
+    async function registrarVisitaPagina() {
+      // Evita duplicar conteo en la misma pestaña si se recarga inmediatamente
+      const yaContadaSesion = sessionStorage.getItem("gastromap_visita_registrada");
+      if (!yaContadaSesion) {
+        estadisticas.visitas = Number(estadisticas.visitas || 0) + 1;
+        sessionStorage.setItem("gastromap_visita_registrada", "1");
+        guardarEstadLocal();
+        await enviarEventoEstad({
+          action: "registrarVisita",
+          sheet: "Estad",
+          fecha: new Date().toISOString()
+        });
+      } else {
+        renderEstadisticasUI();
+      }
+    }
+
+    function registrarConsultaWhatsApp(nombreNegocio, whatsappNumero) {
+      const numLimpio = String(whatsappNumero || "").replace(/\D/g, "") || "sin_numero";
+      const clave = `${numLimpio}_${String(nombreNegocio || "").trim().toLowerCase()}`;
+      const actual = estadisticas.consultasWa[clave] || {
+        negocio: nombreNegocio || "Negocio",
+        whatsapp: numLimpio,
+        count: 0
+      };
+      actual.count = Number(actual.count || 0) + 1;
+      estadisticas.consultasWa[clave] = actual;
+      guardarEstadLocal();
+
+      enviarEventoEstad({
+        action: "registrarConsultaWhatsApp",
+        sheet: "Estad",
+        negocio: nombreNegocio || "",
+        whatsapp: numLimpio,
+        fecha: new Date().toISOString()
+      });
+    }
 
     let categoriaActiva = "Todos";
     let terminoBusqueda = "";
@@ -1061,6 +1253,10 @@
         if (Array.isArray(data.platos) && data.platos.length) {
           platos = data.platos;
           localStorage.setItem("gastromap_platos", JSON.stringify(platos));
+        }
+        if (data.estad) {
+          aplicarDatosEstadRemotos(data.estad);
+          document.getElementById("estadoEstadTexto").textContent = "Sincronizado con Estad";
         }
         renderCategorias();
         renderTarjetas();
@@ -1237,6 +1433,7 @@
         const linkTel = `tel:${String(n.telefono || "").trim()}`;
         const linkRuta = `https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lng}`;
         const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
+        const nombreEscapado = String(n.nombre || "").replace(/'/g, "\\'");
 
         const flechaAquiHtml = esDestacado
           ? `<div class="aqui-flecha"><i class="ph-bold ph-arrow-down-right"></i> AQUÍ</div>`
@@ -1273,7 +1470,7 @@
 
             <div class="actions">
               <a href="${linkTel}" class="act-btn"><i class="ph-bold ph-phone"></i> Llamar</a>
-              <a href="${linkWa}" target="_blank" rel="noopener" class="act-btn wa"><i class="ph-bold ph-whatsapp-logo"></i> WA</a>
+              <a href="${linkWa}" target="_blank" rel="noopener" class="act-btn wa" onclick="registrarConsultaWhatsApp('${nombreEscapado}', '${waNum}')"><i class="ph-bold ph-whatsapp-logo"></i> WA</a>
               <a href="${linkRuta}" target="_blank" rel="noopener" class="act-btn"><i class="ph-bold ph-navigation-arrow"></i> Ruta</a>
               <button type="button" class="act-btn pin" onclick="mostrarMapa(${n.lat}, ${n.lng}, 20, '${clave}')">
                 <i class="ph-bold ph-map-pin"></i> Mapa
@@ -1302,6 +1499,7 @@
       const linkTel = `tel:${String(n.telefono || "").trim()}`;
       const linkGoogleMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n.lat},${n.lng}`)}`;
       const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
+      const nombreEscapado = String(n.nombre || "").replace(/'/g, "\\'");
 
       return `
         <div class="popup-hero">
@@ -1315,7 +1513,7 @@
           </div>
           <div class="popup-actions">
             <a href="${linkTel}" class="pop-btn pop-call"><i class="ph-bold ph-phone"></i> Llamar</a>
-            <a href="${linkWa}" target="_blank" rel="noopener" class="pop-btn pop-wa"><i class="ph-bold ph-whatsapp-logo"></i> WA</a>
+            <a href="${linkWa}" target="_blank" rel="noopener" class="pop-btn pop-wa" onclick="registrarConsultaWhatsApp('${nombreEscapado}', '${waNum}')"><i class="ph-bold ph-whatsapp-logo"></i> WA</a>
             <a href="${linkGoogleMaps}" target="_blank" rel="noopener" class="pop-btn pop-gmaps"><i class="ph-bold ph-map-trifold"></i> Mapa</a>
           </div>
         </div>
@@ -1366,6 +1564,7 @@
     renderCategorias();
     actualizarUIFiltros();
     renderTarjetas();
+    registrarVisitaPagina();
     sincronizarRemoto();
   </script>
 </body>
