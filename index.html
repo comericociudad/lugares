@@ -898,7 +898,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypTwp_WNCh1fAKRpj4TJgO00MO0j3jukAMdf_Q2km4JO76vI4f3uN-HbpsYTbO_Klj/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywqjB5RRg5jz4qv_iB98djlOEJEYDv7qSF1H-vHBYhXj25n7UDi0y0nQIoLtu75eSU/exec";
 
     function formatearSoles(precio) {
       if (precio === null || precio === undefined) return "S/ 0.00";
@@ -915,17 +915,6 @@
 
     const CATEGORIAS_BASE = [
       { nombre: "Todos", icono: "ph-fill ph-sparkle" },
-      { nombre: "Jugos y Batidos", icono: "ph-fill ph-pint-glass" },
-      { nombre: "Amazónico", icono: "ph-fill ph-leaf" },
-      { nombre: "Pollería", icono: "ph-fill ph-drumstick" },
-      { nombre: "Cevichería", icono: "ph-fill ph-fish" },
-      { nombre: "Chifa & Wok", icono: "ph-fill ph-bowl-steam" },
-      { nombre: "Café & Postres", icono: "ph-fill ph-coffee" },
-      { nombre: "Parrillas", icono: "ph-fill ph-flame" },
-      { nombre: "Fast Food", icono: "ph-fill ph-hamburger" },
-      { nombre: "Pizzería", icono: "ph-fill ph-pizza" }
-    ];
-
     function obtenerIconoCategoria(categoria) {
       const clave = String(categoria || "").toLowerCase().trim();
       const hallada = CATEGORIAS_BASE.find(c => c.nombre.toLowerCase() === clave);
@@ -1043,7 +1032,7 @@
       // Respaldo por GET si el script responde a parámetros query
       try {
         const params = new URLSearchParams({
-          action: payload.action || "",
+          action: payload.action || payload.tipo || "",
           sheet: "Estad",
           negocio: payload.negocio || "",
           whatsapp: payload.whatsapp || ""
@@ -1065,6 +1054,7 @@
         sessionStorage.setItem("gastromap_visita_registrada", "1");
         guardarEstadLocal();
         await enviarEventoEstad({
+          tipo: "visita",
           action: "registrarVisita",
           sheet: "Estad",
           fecha: new Date().toISOString()
@@ -1087,6 +1077,7 @@
       guardarEstadLocal();
 
       enviarEventoEstad({
+        tipo: "whatsapp",
         action: "registrarConsultaWhatsApp",
         sheet: "Estad",
         negocio: nombreNegocio || "",
@@ -1569,3 +1560,4 @@
   </script>
 </body>
 </html>
+```[cite: 28]
