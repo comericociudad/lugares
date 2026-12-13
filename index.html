@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GastroMap | Explora Locales y Platos</title>
+  <title>GastroTingoMaría | Explora Locales y Platos</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -815,7 +815,7 @@
   <header>
     <div class="brand" onclick="limpiarTodo()">
       <i class="ph-fill ph-fork-knife"></i>
-      <span>GastroMap</span>
+      <span>GastroTingoMaría</span>
       <span class="sub">En vivo · S/</span>
     </div>
 
@@ -1102,6 +1102,12 @@
         whatsapp: numLimpio,
         fecha: new Date().toISOString()
       });
+    }
+
+    function construirLinkWhatsApp(nombreNegocio, whatsappNumero) {
+      const numLimpio = String(whatsappNumero || "").replace(/\D/g, "");
+      const waMsg = encodeURIComponent(`Hola "${nombreNegocio}" los vi en GastroTingoMaría, desde la web https://comericociudad.github.io/lugares/.`);
+      return `https://wa.me/${numLimpio}?text=${waMsg}`;
     }
 
     let categoriaActiva = "Todos";
@@ -1447,8 +1453,7 @@
         const clave = String(n.id || `${n.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
         const estaAbierto = tarjetaAbiertaClave === clave;
         const waNum = String(n.whatsapp || "").replace(/\D/g, "");
-        const waMsg = encodeURIComponent(`Hola *${n.nombre}*, los vi en GastroMap.`);
-        const linkWa = `https://wa.me/${waNum}?text=${waMsg}`;
+        const linkWa = construirLinkWhatsApp(n.nombre, waNum);
         const linkTel = `tel:${String(n.telefono || "").trim()}`;
         const linkRuta = `https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lng}`;
         const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
@@ -1513,8 +1518,7 @@
         : `<div style="font-size:0.76rem; color:#666b7a;">Sin platos registrados aún</div>`;
 
       const waNum = String(n.whatsapp || "").replace(/\D/g, "");
-      const waMsg = encodeURIComponent(`Hola *${n.nombre}*, los vi en GastroMap.`);
-      const linkWa = `https://wa.me/${waNum}?text=${waMsg}`;
+      const linkWa = construirLinkWhatsApp(n.nombre, waNum);
       const linkTel = `tel:${String(n.telefono || "").trim()}`;
       const linkGoogleMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n.lat},${n.lng}`)}`;
       const fotoSegura = n.foto || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600";
@@ -1588,6 +1592,3 @@
   </script>
 </body>
 </html>
-```[cite: 33]
-
-¿Cómo se ve ahora en tu navegador al cargar los locales desde tu sheet?
