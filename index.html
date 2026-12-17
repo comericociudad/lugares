@@ -53,10 +53,17 @@
       flex-wrap: wrap;
     }
 
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       font-size: 1.35rem;
       font-weight: 800;
       color: var(--brand);
@@ -65,13 +72,26 @@
       cursor: pointer;
     }
 
-    .brand span.sub {
+    .live-tiktok-link {
       font-size: 0.72rem;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--text);
       background: var(--soft);
-      padding: 0.2rem 0.55rem;
+      border: 1px solid var(--border);
+      padding: 0.24rem 0.65rem;
       border-radius: 999px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .live-tiktok-link:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand);
     }
 
     .search-wrap {
@@ -232,50 +252,51 @@
       padding: 1.35rem 4%;
     }
 
-    /* Barra de estadísticas + Podio Top 3 */
+    /* Contador elegante en formato plato */
     .stats-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.65rem;
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 0.7rem 1rem;
+      justify-content: center;
       margin-bottom: 1rem;
-      font-size: 0.84rem;
     }
 
-    .stats-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.65rem;
-    }
-
-    .stat-badge {
+    .visit-plate {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      background: #ffffff;
-      border: 1px solid var(--border);
+      gap: 0.65rem;
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fff6f2 68%, #ffe7df 100%);
+      border: 2px solid #ffd2c4;
+      box-shadow:
+        inset 0 0 0 4px #ffffff,
+        0 8px 20px rgba(255, 68, 31, 0.1);
       border-radius: 999px;
-      padding: 0.34rem 0.78rem;
+      padding: 0.52rem 1.25rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: var(--text);
     }
 
-    .stat-badge strong {
+    .visit-plate-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      box-shadow: 0 4px 10px rgba(255, 68, 31, 0.28);
+    }
+
+    .visit-plate strong {
       color: var(--brand);
       font-weight: 800;
+      font-size: 0.96rem;
     }
 
-    .stat-badge.wa-top strong {
-      color: #0f7a3c;
-    }
-
-    /* Podio visual Top 3 */
+    /* Podio visual Top 1, Top 2, Top 3 más interactuados */
     .podium-wrap {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -329,6 +350,84 @@
       text-overflow: ellipsis;
     }
 
+    /* Panel de alternativas Top 1 / Top 2 / Top 3 al pulsar "¿Dónde como?" */
+    .where-panel {
+      display: none;
+      background: #fff9f7;
+      border: 1.5px solid #ffc7b8;
+      border-radius: 20px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.3rem;
+      box-shadow: 0 10px 24px rgba(255, 68, 31, 0.08);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .where-panel.open {
+      display: block;
+    }
+
+    .where-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .where-panel-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .where-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .where-option-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 0.8rem 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: all 0.16s ease;
+    }
+
+    .where-option-card:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      transform: translateY(-2px);
+    }
+
+    .where-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .where-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .where-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
     /* Carrusel horizontal de categorías */
     .cat-section {
       margin-bottom: 1.2rem;
@@ -376,6 +475,25 @@
       background: var(--brand-soft);
       border-color: var(--brand);
       color: var(--brand);
+    }
+
+    .reset-filter-link {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.36rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .reset-filter-link:hover {
+      border-color: var(--text);
+      background: #eceef3;
     }
 
     .cat-scroller-wrap {
@@ -484,17 +602,6 @@
       font-size: 1.12rem;
       font-weight: 800;
       color: var(--text);
-    }
-
-    .reset-filter-link {
-      border: none;
-      background: var(--soft);
-      color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 0.35rem 0.75rem;
-      border-radius: 999px;
-      cursor: pointer;
     }
 
     /* Mapa colapsable */
@@ -884,55 +991,6 @@
       color: var(--brand);
     }
 
-    /* Footer comercial para atraer dueños de negocios */
-    .owner-cta {
-      margin-top: 2.5rem;
-      background: linear-gradient(135deg, #18191f 0%, #2c2f3b 100%);
-      color: #ffffff;
-      border-radius: 24px;
-      padding: 2rem 1.8rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1.25rem;
-      box-shadow: 0 18px 36px rgba(24, 25, 31, 0.14);
-    }
-
-    .owner-cta-text h2 {
-      font-size: 1.35rem;
-      font-weight: 800;
-      margin-bottom: 0.4rem;
-    }
-
-    .owner-cta-text p {
-      font-size: 0.92rem;
-      color: #cbd5e1;
-      max-width: 620px;
-      line-height: 1.45;
-    }
-
-    .owner-cta-btn {
-      background: #22c55e;
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 0.92rem;
-      padding: 0.85rem 1.35rem;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
-      white-space: nowrap;
-      transition: transform 0.16s ease;
-    }
-
-    .owner-cta-btn:hover {
-      transform: translateY(-2px);
-      background: #16a34a;
-    }
-
     /* Botón flotante para dueños */
     .floating-publish {
       position: fixed;
@@ -1070,10 +1128,20 @@
 <body>
 
   <header>
-    <div class="brand" onclick="limpiarTodo()">
-      <i class="ph-fill ph-fork-knife"></i>
-      <span>GastroTingoMaría</span>
-      <span class="sub">En vivo · S/</span>
+    <div class="brand-group">
+      <div class="brand" onclick="limpiarTodo()">
+        <i class="ph-fill ph-fork-knife"></i>
+        <span>GastroTingoMaría</span>
+      </div>
+      <a
+        href="https://www.tiktok.com/@ortiz72026/video/7718633320799538438?_r=1&_t=ZS-9CIlDYDzxzQ"
+        target="_blank"
+        rel="noopener"
+        class="live-tiktok-link"
+        title="Ver video en TikTok"
+      >
+        <i class="ph-fill ph-tiktok-logo"></i> En vivo · S/
+      </a>
     </div>
 
     <div class="search-wrap" id="searchWrap">
@@ -1099,27 +1167,33 @@
       <button type="button" class="btn-pill" id="btnToggleMapa" onclick="alternarMapa()">
         <i class="ph-bold ph-map-trifold"></i> Ver mapa
       </button>
-      <button type="button" class="btn-pill primary" onclick="sortearNegocio()">
+      <button type="button" class="btn-pill primary" onclick="alternarOpcionesDondeComo()">
         <i class="ph-bold ph-dice-five"></i> ¿Dónde como?
       </button>
     </div>
   </header>
 
   <div class="container">
+    <!-- Contador elegante en un plato -->
     <div class="stats-bar" id="statsBar">
-      <div class="stats-group">
-        <span class="stat-badge">
-          <i class="ph-bold ph-eye"></i>
-          Visitas de la página: <strong id="totalVisitasTexto">0</strong>
-        </span>
-        <span class="stat-badge wa-top">
-          <i class="ph-bold ph-whatsapp-logo"></i>
-          Top 1 en pedidos: <strong id="waMasConsultadoTexto">Sin consultas aún</strong>
-        </span>
+      <div class="visit-plate">
+        <span class="visit-plate-icon"><i class="ph-fill ph-fork-knife"></i></span>
+        <span>Eres la visita <strong id="totalVisitasTexto">0</strong></span>
       </div>
     </div>
 
-    <!-- Podio visual Top 3 -->
+    <!-- Panel de alternativas Top 1, Top 2, Top 3 de más interactuados -->
+    <section class="where-panel" id="wherePanel">
+      <div class="where-panel-header">
+        <span class="where-panel-title"><i class="ph-bold ph-fire"></i> Elige una alternativa del Top más interactuado:</span>
+        <button type="button" class="hide-map-btn" onclick="cerrarPanelDondeComo()">
+          <i class="ph-bold ph-x"></i> Cerrar
+        </button>
+      </div>
+      <div class="where-options" id="whereOptions"></div>
+    </section>
+
+    <!-- Podio visual Top 1, Top 2, Top 3 más interactuados -->
     <div class="podium-wrap" id="podiumWrap" style="display:none;"></div>
 
     <section class="cat-section">
@@ -1128,6 +1202,9 @@
         <div class="sort-bar">
           <button type="button" class="sort-chip active" id="sortDefault" onclick="cambiarOrden('default')">
             <i class="ph-bold ph-sparkle"></i> Destacados
+          </button>
+          <button type="button" class="reset-filter-link" id="btnResetFiltros" onclick="limpiarTodo()" style="display:none;">
+            Ver todos los locales
           </button>
           <button type="button" class="sort-chip" id="sortPrice" onclick="cambiarOrden('price')">
             <i class="ph-bold ph-tag"></i> Más barato
@@ -1151,9 +1228,6 @@
 
     <div class="results-bar">
       <div class="results-count" id="contadorResultados">Locales disponibles</div>
-      <button type="button" class="reset-filter-link" id="btnResetFiltros" onclick="limpiarTodo()" style="display:none;">
-        Ver todos los locales
-      </button>
     </div>
 
     <section class="map-section" id="mapSection">
@@ -1167,17 +1241,6 @@
     </section>
 
     <div class="cards-grid" id="cardsGrid"></div>
-
-    <!-- Banner comercial final para dueños -->
-    <section class="owner-cta">
-      <div class="owner-cta-text">
-        <h2>¿Tienes un restaurante, juguería o food truck en Tingo María?</h2>
-        <p>Únete a los locales que ya muestran su carta, precios y ubicación exacta en GastroTingoMaría y reciben pedidos directos a su WhatsApp sin pagar comisiones por venta.</p>
-      </div>
-      <a href="https://wa.me/51956113989?text=Hola%2C%20quiero%20registrar%20o%20destacar%20mi%20negocio%20en%20GastroTingoMar%C3%ADa." target="_blank" rel="noopener" class="owner-cta-btn">
-        <i class="ph-bold ph-whatsapp-logo"></i> Registrar mi local · 956 113 989
-      </a>
-    </section>
   </div>
 
   <!-- Botón flotante para registrar negocio -->
@@ -1226,30 +1289,44 @@
       );
     }
 
+    function extraerHoraHHMM(valorHora) {
+      if (!valorHora) return null;
+      const str = String(valorHora).trim();
+      if (str.includes("T")) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          return `${hh}:${mm}`;
+        }
+      }
+      const m = str.match(/(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      return `${String(parseInt(m[1], 10)).padStart(2, "0")}:${m[2]}`;
+    }
+
     function obtenerEstadoHorario(apertura, cierre) {
-      if (!apertura || !cierre) return null;
-      const parseHora = (str) => {
-        const m = String(str).trim().match(/(\d{1,2}):(\d{2})/);
-        if (!m) return null;
-        return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const apStr = extraerHoraHHMM(apertura);
+      const ciStr = extraerHoraHHMM(cierre);
+      if (!apStr || !ciStr) return null;
+
+      const toMins = (hhmm) => {
+        const [h, m] = hhmm.split(":").map(Number);
+        return h * 60 + m;
       };
-      const ini = parseHora(apertura);
-      const fin = parseHora(cierre);
-      if (ini === null || fin === null) return null;
+      const ini = toMins(apStr);
+      const fin = toMins(ciStr);
 
       const ahora = new Date();
       const minsAhora = ahora.getHours() * 60 + ahora.getMinutes();
 
-      let abierto = false;
-      if (fin >= ini) {
-        abierto = minsAhora >= ini && minsAhora <= fin;
-      } else {
-        abierto = minsAhora >= ini || minsAhora <= fin;
-      }
+      const abierto = fin >= ini
+        ? (minsAhora >= ini && minsAhora <= fin)
+        : (minsAhora >= ini || minsAhora <= fin);
 
       return abierto
         ? { abierto: true, texto: "Abierto ahora" }
-        : { abierto: false, texto: `Abre ${apertura}` };
+        : { abierto: false, texto: `Abre ${apStr}` };
     }
 
     function calcularDistanciaKm(lat1, lon1, lat2, lon2) {
@@ -1318,7 +1395,7 @@
       waMasConsultado: null
     };
 
-    function obtenerTopConsultas() {
+    function obtenerTopInteractuados(cantidad = 3) {
       const mapa = estadisticas.consultasWa || {};
       const agrupado = {};
       Object.values(mapa).forEach(item => {
@@ -1329,34 +1406,39 @@
         if (!agrupado[key]) agrupado[key] = { negocio: nombre, count: 0 };
         agrupado[key].count += Number(item.count || 0);
       });
-      return Object.values(agrupado)
+
+      const ordenados = Object.values(agrupado)
         .filter(x => x.count > 0)
         .sort((a, b) => b.count - a.count);
-    }
 
-    function calcularWaMasConsultado() {
-      if (estadisticas.waMasConsultado && estadisticas.waMasConsultado.negocio && Number(estadisticas.waMasConsultado.count || 0) > 0) {
-        return String(estadisticas.waMasConsultado.negocio).trim();
+      // Completa con locales disponibles si aún hay menos de 3 con interacciones registradas
+      const usados = new Set(ordenados.map(x => x.negocio.toLowerCase()));
+      for (const n of negocios) {
+        if (ordenados.length >= cantidad) break;
+        const nom = String(n.nombre || "").trim();
+        if (nom && !usados.has(nom.toLowerCase())) {
+          ordenados.push({ negocio: nom, count: 0 });
+          usados.add(nom.toLowerCase());
+        }
       }
-      const top = obtenerTopConsultas();
-      return top.length ? top[0].negocio : "Sin consultas aún";
+      return ordenados.slice(0, cantidad);
     }
 
     function renderPodioTop3() {
       const wrap = document.getElementById("podiumWrap");
-      const top = obtenerTopConsultas().slice(0, 3);
+      const top = obtenerTopInteractuados(3);
       if (!top.length) {
         wrap.style.display = "none";
         return;
       }
       const medallas = ["🥇", "🥈", "🥉"];
-      const puestos = ["Top 1 más pedido", "Top 2 en pedidos", "Top 3 en pedidos"];
+      const etiquetas = ["Top 1 más interactuado", "Top 2 más interactuado", "Top 3 más interactuado"];
       wrap.style.display = "grid";
       wrap.innerHTML = top.map((item, idx) => `
         <div class="podium-card" onclick="buscarNegocioRapido('${String(item.negocio).replace(/'/g, "\\'")}')">
           <span class="podium-medal">${medallas[idx]}</span>
           <div class="podium-info">
-            <span class="podium-label">${puestos[idx]}</span>
+            <span class="podium-label">${etiquetas[idx]}</span>
             <span class="podium-name">${item.negocio}</span>
           </div>
         </div>
@@ -1376,7 +1458,6 @@
     function renderEstadisticasUI() {
       const totalVisitas = Number(estadisticas.visitas || 0);
       document.getElementById("totalVisitasTexto").textContent = totalVisitas.toLocaleString("es-PE");
-      document.getElementById("waMasConsultadoTexto").textContent = calcularWaMasConsultado();
       renderPodioTop3();
     }
 
@@ -1506,6 +1587,56 @@
     let pinsLayer = null;
     let tarjetaAbiertaClave = null;
     const marcadoresPorId = new Map();
+
+    function alternarOpcionesDondeComo() {
+      const panel = document.getElementById("wherePanel");
+      const abrir = !panel.classList.contains("open");
+      if (!abrir) {
+        panel.classList.remove("open");
+        return;
+      }
+
+      const top3 = obtenerTopInteractuados(3);
+      const etiquetas = ["Top 1", "Top 2", "Top 3"];
+      const container = document.getElementById("whereOptions");
+
+      container.innerHTML = top3.map((item, idx) => {
+        const negObj = negocios.find(
+          n => String(n.nombre || "").toLowerCase().trim() === String(item.negocio || "").toLowerCase().trim()
+        ) || negocios[0];
+        const catTxt = (negObj && negObj.categoria) ? negObj.categoria : "Restaurante";
+        const latVal = negObj && !isNaN(parseFloat(negObj.lat)) ? parseFloat(negObj.lat) : ultimoFoco.lat;
+        const lngVal = negObj && !isNaN(parseFloat(negObj.lng)) ? parseFloat(negObj.lng) : ultimoFoco.lng;
+        const idxNeg = negObj ? negocios.indexOf(negObj) : 0;
+        const clave = negObj ? String(negObj.id || `${negObj.nombre}_${idxNeg}`).replace(/[^a-zA-Z0-9_-]/g, "_") : "";
+
+        return `
+          <button type="button" class="where-option-card" onclick="elegirAlternativaDondeComo('${String(item.negocio).replace(/'/g, "\\'")}', '${clave}', ${latVal}, ${lngVal})">
+            <span class="where-tag">${etiquetas[idx]} · Más interactuados</span>
+            <span class="where-name">${item.negocio}</span>
+            <span class="where-sub">${catTxt} · Ver en mapa y resaltar</span>
+          </button>
+        `;
+      }).join("");
+
+      panel.classList.add("open");
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function cerrarPanelDondeComo() {
+      document.getElementById("wherePanel").classList.remove("open");
+    }
+
+    function elegirAlternativaDondeComo(nombre, clave, lat, lng) {
+      document.getElementById("buscadorInput").value = nombre;
+      terminoBusqueda = nombre;
+      document.getElementById("btnLimpiarBusqueda").classList.add("visible");
+      actualizarUIFiltros();
+      renderTarjetas();
+      if (!isNaN(lat) && !isNaN(lng)) {
+        mostrarMapa(lat, lng, 20, clave);
+      }
+    }
 
     function cambiarOrden(nuevoModo) {
       modoOrden = nuevoModo;
@@ -2033,18 +2164,6 @@
         marker.bindPopup(construirPopupHtml(n), { maxWidth: 275 });
         marcadoresPorId.set(clave, marker);
       });
-    }
-
-    function sortearNegocio() {
-      const lista = obtenerNegociosFiltrados().filter(
-        n => !isNaN(parseFloat(n.lat)) && !isNaN(parseFloat(n.lng))
-      );
-      if (!lista.length) return;
-
-      const idx = Math.floor(Math.random() * lista.length);
-      const elegido = lista[idx];
-      const clave = String(elegido.id || `${elegido.nombre}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
-      mostrarMapa(parseFloat(elegido.lat), parseFloat(elegido.lng), 20, clave);
     }
 
     renderCategorias();
