@@ -246,6 +246,17 @@
       border-color: #16a34a;
     }
 
+    .btn-pill.wheel {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+
+    .btn-pill.wheel:hover {
+      background: #fef3c7;
+      border-color: #f59e0b;
+    }
+
     .container {
       max-width: 1320px;
       margin: 0 auto;
@@ -294,6 +305,27 @@
       color: var(--brand);
       font-weight: 800;
       font-size: 0.96rem;
+    }
+
+    /* Explicación clara de cómo sube un local en el podio */
+    .podium-rule-banner {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--brand);
+      border-radius: 14px;
+      padding: 0.65rem 0.95rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .podium-rule-banner strong {
+      color: var(--brand);
     }
 
     /* Podio visual Top 1, Top 2, Top 3 más interactuados */
@@ -348,6 +380,114 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    /* Ruleta interactiva */
+    .wheel-panel {
+      display: none;
+      background: linear-gradient(180deg, #fffdf7 0%, #fff7ed 100%);
+      border: 1.5px solid #fcd34d;
+      border-radius: 22px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.3rem;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.12);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .wheel-panel.open {
+      display: block;
+    }
+
+    .wheel-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 22px solid var(--brand);
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.22));
+    }
+
+    .wheel-disc {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 6px solid #ffffff;
+      box-shadow: 0 10px 24px rgba(24, 25, 31, 0.16);
+      background: conic-gradient(
+        #ff441f 0deg 60deg,
+        #ffaa00 60deg 120deg,
+        #16a34a 120deg 180deg,
+        #2563eb 180deg 240deg,
+        #ec4899 240deg 300deg,
+        #8b5cf6 300deg 360deg
+      );
+      transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-center-cap {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--brand);
+      color: var(--brand);
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+
+    .wheel-info-box {
+      flex: 1 1 280px;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .wheel-result-card {
+      background: #ffffff;
+      border: 1px solid #fde68a;
+      border-radius: 16px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      line-height: 1.42;
+    }
+
+    .wheel-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
     }
 
     /* Panel de alternativas Top 1 / Top 2 / Top 3 al pulsar "¿Dónde como?" */
@@ -1164,6 +1304,9 @@
       <a href="https://wa.me/51956113989?text=Hola%2C%20quiero%20registrar%20mi%20negocio%20en%20GastroTingoMar%C3%ADa." target="_blank" rel="noopener" class="btn-pill publish">
         <i class="ph-bold ph-plus-circle"></i> Publicar mi local
       </a>
+      <button type="button" class="btn-pill wheel" onclick="alternarRuleta()">
+        <i class="ph-bold ph-spinner-ball"></i> Ruleta
+      </button>
       <button type="button" class="btn-pill" id="btnToggleMapa" onclick="alternarMapa()">
         <i class="ph-bold ph-map-trifold"></i> Ver mapa
       </button>
@@ -1182,7 +1325,39 @@
       </div>
     </div>
 
-    <!-- Panel de alternativas Top 1, Top 2, Top 3 de más interactuados -->
+    <!-- Ruleta interactiva -->
+    <section class="wheel-panel" id="wheelPanel">
+      <div class="where-panel-header">
+        <span class="where-panel-title"><i class="ph-bold ph-spinner-ball"></i> Ruleta GastroTingoMaría:</span>
+        <button type="button" class="hide-map-btn" onclick="cerrarRuleta()">
+          <i class="ph-bold ph-x"></i> Cerrar
+        </button>
+      </div>
+      <div class="wheel-grid">
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <div class="wheel-disc" id="wheelDisc">
+            <div class="wheel-center-cap">GIRAR</div>
+          </div>
+        </div>
+        <div class="wheel-info-box">
+          <div class="wheel-result-card" id="wheelResultText">
+            <strong>¿Cómo suben los locales en el podio?</strong><br>
+            El podio <strong>Top 1, Top 2 y Top 3</strong> refleja los locales con <strong>más consultas por WhatsApp</strong> desde la web. Gira la ruleta para que te recomiende una opción o reto y súmale consultas por WhatsApp al local que elijas.
+          </div>
+          <div class="wheel-actions-row">
+            <button type="button" class="btn-pill primary" id="btnGirarRuleta" onclick="girarRuleta()">
+              <i class="ph-bold ph-play"></i> Girar ruleta
+            </button>
+            <button type="button" class="btn-pill wa" id="btnIrLocalRuleta" style="display:none;" onclick="irAlLocalDeRuleta()">
+              <i class="ph-bold ph-whatsapp-logo"></i> Consultar por WhatsApp
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel de alternativas Top 1, Top 2, Top 3 al pulsar "¿Dónde como?" -->
     <section class="where-panel" id="wherePanel">
       <div class="where-panel-header">
         <span class="where-panel-title"><i class="ph-bold ph-fire"></i> Elige una alternativa del Top más interactuado:</span>
@@ -1192,6 +1367,14 @@
       </div>
       <div class="where-options" id="whereOptions"></div>
     </section>
+
+    <!-- Explicación directa de cómo sube un local en el podio -->
+    <div class="podium-rule-banner" id="podiumRuleBanner">
+      <span>
+        <i class="ph-bold ph-whatsapp-logo" style="color:#16a34a;"></i>
+        <strong>¿Cómo sube un local en el podio?</strong> Cada clic en su botón de <strong>WhatsApp</strong> desde la web suma consultas y ayuda a que escale al <strong>Top 1, Top 2 o Top 3</strong>.
+      </span>
+    </div>
 
     <!-- Podio visual Top 1, Top 2, Top 3 más interactuados -->
     <div class="podium-wrap" id="podiumWrap" style="display:none;"></div>
@@ -1438,7 +1621,7 @@
         <div class="podium-card" onclick="buscarNegocioRapido('${String(item.negocio).replace(/'/g, "\\'")}')">
           <span class="podium-medal">${medallas[idx]}</span>
           <div class="podium-info">
-            <span class="podium-label">${etiquetas[idx]}</span>
+            <span class="podium-label">${etiquetas[idx]} · ${item.count} WA</span>
             <span class="podium-name">${item.negocio}</span>
           </div>
         </div>
@@ -1577,6 +1760,74 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
 
+    /* Ruleta interactiva */
+    let anguloRuletaActual = 0;
+    let girandoRuleta = false;
+    let localSeleccionadoRuleta = null;
+
+    const RETOS_RULETA = [
+      "Apoya a este local con tu consulta por WhatsApp para sumarle puntos en el podio.",
+      "Revisa su carta completa y escríbele por WhatsApp para preguntar por su plato más pedido.",
+      "Comparte este local con un amigo y anímalo a consultarle por WhatsApp.",
+      "Mira su ubicación en el mapa y mándale un WhatsApp para armar el almuerzo o cena."
+    ];
+
+    function alternarRuleta() {
+      const panel = document.getElementById("wheelPanel");
+      const abrir = !panel.classList.contains("open");
+      document.getElementById("wherePanel").classList.remove("open");
+      panel.classList.toggle("open", abrir);
+      if (abrir) {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function cerrarRuleta() {
+      document.getElementById("wheelPanel").classList.remove("open");
+    }
+
+    function girarRuleta() {
+      if (girandoRuleta || !negocios.length) return;
+      girandoRuleta = true;
+      const btn = document.getElementById("btnGirarRuleta");
+      btn.disabled = true;
+
+      const idxLocal = Math.floor(Math.random() * negocios.length);
+      const localElegido = negocios[idxLocal];
+      const retoElegido = RETOS_RULETA[Math.floor(Math.random() * RETOS_RULETA.length)];
+      localSeleccionadoRuleta = localElegido;
+
+      const vueltasExtra = 360 * (4 + Math.floor(Math.random() * 3));
+      const anguloDestino = Math.floor(Math.random() * 360);
+      anguloRuletaActual += vueltasExtra + anguloDestino;
+
+      const disc = document.getElementById("wheelDisc");
+      disc.style.transform = `rotate(${anguloRuletaActual}deg)`;
+
+      document.getElementById("wheelResultText").innerHTML =
+        `<strong>Girando...</strong> Buscando un local y reto para ti.`;
+
+      setTimeout(() => {
+        girandoRuleta = false;
+        btn.disabled = false;
+        document.getElementById("wheelResultText").innerHTML =
+          `🎯 <strong>Local elegido: ${localElegido.nombre}</strong> (${localElegido.categoria || "Restaurante"})<br>` +
+          `${retoElegido}<br>` +
+          `<span style="font-size:0.78rem; color:#666b7a;">Recuerda: el podio sube según las consultas por WhatsApp registradas desde la web.</span>`;
+
+        const btnWa = document.getElementById("btnIrLocalRuleta");
+        btnWa.style.display = "inline-flex";
+        buscarNegocioRapido(localElegido.nombre);
+      }, 3250);
+    }
+
+    function irAlLocalDeRuleta() {
+      if (!localSeleccionadoRuleta) return;
+      const waNum = String(localSeleccionadoRuleta.whatsapp || ADMIN_WHATSAPP).replace(/\D/g, "") || ADMIN_WHATSAPP;
+      registrarConsultaWhatsApp(localSeleccionadoRuleta.nombre, waNum);
+      window.open(construirLinkWhatsApp(localSeleccionadoRuleta.nombre, waNum), "_blank", "noopener");
+    }
+
     let categoriaActiva = "Todos";
     let terminoBusqueda = "";
     let modoOrden = "default";
@@ -1596,6 +1847,8 @@
         return;
       }
 
+      document.getElementById("wheelPanel").classList.remove("open");
+
       const top3 = obtenerTopInteractuados(3);
       const etiquetas = ["Top 1", "Top 2", "Top 3"];
       const container = document.getElementById("whereOptions");
@@ -1612,7 +1865,7 @@
 
         return `
           <button type="button" class="where-option-card" onclick="elegirAlternativaDondeComo('${String(item.negocio).replace(/'/g, "\\'")}', '${clave}', ${latVal}, ${lngVal})">
-            <span class="where-tag">${etiquetas[idx]} · Más interactuados</span>
+            <span class="where-tag">${etiquetas[idx]} · ${item.count} consultas WA</span>
             <span class="where-name">${item.negocio}</span>
             <span class="where-sub">${catTxt} · Ver en mapa y resaltar</span>
           </button>
