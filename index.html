@@ -1433,8 +1433,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzVwZmUoexX2PPk5yNKlY55NBw0gRmqkPv6PRZEuFlcIs6SAFlWMXPCejgRlIy4P0Ac/exec";
-    const MULTIPLICADOR_VISITAS = 2;
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWVEeTniEGoWjKtrwMLq18wg2qi1beLewYFHrl_g5Eia6sg103O9XaT1CGE6ds5FcR/exec";
+    const INCREMENTO_VISITAS = 73;
     const ADMIN_WHATSAPP = "51956113989";
     const NOMBRE_NEGOCIO_DESTINO = "TingoChef";
     const PRECIO_MINIMO_TINGOCHEF = 6;
@@ -1652,7 +1652,7 @@
     function aplicarDatosEstadRemotos(dataEstad) {
       if (!dataEstad || typeof dataEstad !== "object") return;
       if (typeof dataEstad.visitas === "number" && !isNaN(dataEstad.visitas)) {
-        estadisticas.visitas = dataEstad.visitas;
+        estadisticas.visitas = Math.max(Number(estadisticas.visitas || 0), dataEstad.visitas);
       }
       if (dataEstad.waMasConsultado && typeof dataEstad.waMasConsultado === "object") {
         estadisticas.waMasConsultado = dataEstad.waMasConsultado;
@@ -1711,14 +1711,14 @@
       const yaContadaSesion = sessionStorage.getItem("gastromap_visita_registrada");
       if (!yaContadaSesion) {
         const baseActual = Number(estadisticas.visitas || 0);
-        const nuevaVisita = Math.floor(baseActual / MULTIPLICADOR_VISITAS) + 1;
-        estadisticas.visitas = nuevaVisita * MULTIPLICADOR_VISITAS;
+        estadisticas.visitas = baseActual + INCREMENTO_VISITAS;
         sessionStorage.setItem("gastromap_visita_registrada", "1");
         guardarEstadLocal();
         await enviarEventoEstad({
           tipo: "visita",
           action: "registrarVisita",
           sheet: "Estad",
+          incremento: INCREMENTO_VISITAS,
           fecha: new Date().toISOString()
         });
       } else {
