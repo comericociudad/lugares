@@ -72,6 +72,20 @@
       cursor: pointer;
     }
 
+    .xmas-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      white-space: nowrap;
+    }
+
     .live-tiktok-link {
       font-size: 0.72rem;
       font-weight: 700;
@@ -311,7 +325,7 @@
     .podium-rule-banner {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--brand);
+      border-left: 4px solid #16a34a;
       border-radius: 14px;
       padding: 0.65rem 0.95rem;
       margin-bottom: 0.85rem;
@@ -1273,6 +1287,7 @@
         <i class="ph-fill ph-fork-knife"></i>
         <span>GastroTingoMaría</span>
       </div>
+      <span class="xmas-tag" title="Especial Navidad">🎅🦌🎄</span>
       <a
         href="https://www.tiktok.com/@ortiz72026/video/7718633320799538438?_r=1&_t=ZS-9CIlDYDzxzQ"
         target="_blank"
@@ -1305,13 +1320,13 @@
         <i class="ph-bold ph-plus-circle"></i> Publicar mi local
       </a>
       <button type="button" class="btn-pill wheel" onclick="alternarRuleta()">
-        <i class="ph-bold ph-spinner-ball"></i> Ruleta
+        <i class="ph-bold ph-spinner-ball"></i> Ruleta 🎄
       </button>
       <button type="button" class="btn-pill" id="btnToggleMapa" onclick="alternarMapa()">
         <i class="ph-bold ph-map-trifold"></i> Ver mapa
       </button>
       <button type="button" class="btn-pill primary" onclick="alternarOpcionesDondeComo()">
-        <i class="ph-bold ph-dice-five"></i> ¿Dónde como?
+        <i class="ph-bold ph-dice-five"></i> ¿Dónde como? 🎅
       </button>
     </div>
   </header>
@@ -1321,14 +1336,14 @@
     <div class="stats-bar" id="statsBar">
       <div class="visit-plate">
         <span class="visit-plate-icon"><i class="ph-fill ph-fork-knife"></i></span>
-        <span>Eres la visita <strong id="totalVisitasTexto">0</strong></span>
+        <span>🎄 Eres la visita <strong id="totalVisitasTexto">0</strong></span>
       </div>
     </div>
 
     <!-- Ruleta interactiva -->
     <section class="wheel-panel" id="wheelPanel">
       <div class="where-panel-header">
-        <span class="where-panel-title"><i class="ph-bold ph-spinner-ball"></i> Ruleta GastroTingoMaría:</span>
+        <span class="where-panel-title"><i class="ph-bold ph-spinner-ball"></i> Ruleta Navideña GastroTingoMaría 🦌🎄:</span>
         <button type="button" class="hide-map-btn" onclick="cerrarRuleta()">
           <i class="ph-bold ph-x"></i> Cerrar
         </button>
@@ -1360,7 +1375,7 @@
     <!-- Panel de alternativas Top 1, Top 2, Top 3 al pulsar "¿Dónde como?" -->
     <section class="where-panel" id="wherePanel">
       <div class="where-panel-header">
-        <span class="where-panel-title"><i class="ph-bold ph-fire"></i> Elige una alternativa del Top más interactuado:</span>
+        <span class="where-panel-title"><i class="ph-bold ph-fire"></i> 🎅 Elige una alternativa del Top más interactuado:</span>
         <button type="button" class="hide-map-btn" onclick="cerrarPanelDondeComo()">
           <i class="ph-bold ph-x"></i> Cerrar
         </button>
@@ -1372,7 +1387,7 @@
     <div class="podium-rule-banner" id="podiumRuleBanner">
       <span>
         <i class="ph-bold ph-whatsapp-logo" style="color:#16a34a;"></i>
-        <strong>¿Cómo sube un local en el podio?</strong> Cada clic en su botón de <strong>WhatsApp</strong> desde la web suma consultas y ayuda a que escale al <strong>Top 1, Top 2 o Top 3</strong>.
+        🎄 <strong>¿Cómo sube un local en el podio?</strong> Cada clic en su botón de <strong>WhatsApp</strong> desde la web suma consultas y ayuda a que escale al <strong>Top 1, Top 2 o Top 3</strong>.
       </span>
     </div>
 
@@ -1381,7 +1396,7 @@
 
     <section class="cat-section">
       <div class="cat-header-row">
-        <h1 class="cat-title-main" id="tituloSeccion">Explorar categorías</h1>
+        <h1 class="cat-title-main" id="tituloSeccion">Explorar categorías 🎄</h1>
         <div class="sort-bar">
           <button type="button" class="sort-chip active" id="sortDefault" onclick="cambiarOrden('default')">
             <i class="ph-bold ph-sparkle"></i> Destacados
@@ -1428,7 +1443,7 @@
 
   <!-- Botón flotante para registrar negocio -->
   <a href="https://wa.me/51956113989?text=Hola%2C%20quiero%20publicar%20mi%20negocio%20en%20GastroTingoMar%C3%ADa." target="_blank" rel="noopener" class="floating-publish">
-    <i class="ph-bold ph-whatsapp-logo"></i> + Publicar mi local
+    <i class="ph-bold ph-whatsapp-logo"></i> + Publicar mi local 🎅
   </a>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1614,14 +1629,14 @@
         wrap.style.display = "none";
         return;
       }
-      const medallas = ["🥇", "🥈", "🥉"];
+      const medallas = ["🥇🎅", "🥈🦌", "🥉🎄"];
       const etiquetas = ["Top 1 más interactuado", "Top 2 más interactuado", "Top 3 más interactuado"];
       wrap.style.display = "grid";
       wrap.innerHTML = top.map((item, idx) => `
         <div class="podium-card" onclick="buscarNegocioRapido('${String(item.negocio).replace(/'/g, "\\'")}')">
           <span class="podium-medal">${medallas[idx]}</span>
           <div class="podium-info">
-            <span class="podium-label">${etiquetas[idx]} · ${item.count} WA</span>
+            <span class="podium-label">${etiquetas[idx]}</span>
             <span class="podium-name">${item.negocio}</span>
           </div>
         </div>
@@ -1756,7 +1771,7 @@
     }
 
     function compartirLocal(nombreNegocio) {
-      const msg = `Mira "${nombreNegocio}" en GastroTingoMaría 🍽️🔥 https://comericociudad.github.io/lugares/`;
+      const msg = `Mira "${nombreNegocio}" en GastroTingoMaría 🎄🍽️ https://comericociudad.github.io/lugares/`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
 
@@ -1766,9 +1781,9 @@
     let localSeleccionadoRuleta = null;
 
     const RETOS_RULETA = [
-      "Apoya a este local con tu consulta por WhatsApp para sumarle puntos en el podio.",
-      "Revisa su carta completa y escríbele por WhatsApp para preguntar por su plato más pedido.",
-      "Comparte este local con un amigo y anímalo a consultarle por WhatsApp.",
+      "Apoya a este local con tu consulta por WhatsApp para sumarle puntos en el podio 🎅.",
+      "Revisa su carta completa y escríbele por WhatsApp para preguntar por su plato más pedido 🎄.",
+      "Comparte este local con un amigo y anímalo a consultarle por WhatsApp 🦌.",
       "Mira su ubicación en el mapa y mándale un WhatsApp para armar el almuerzo o cena."
     ];
 
@@ -1805,13 +1820,13 @@
       disc.style.transform = `rotate(${anguloRuletaActual}deg)`;
 
       document.getElementById("wheelResultText").innerHTML =
-        `<strong>Girando...</strong> Buscando un local y reto para ti.`;
+        `<strong>Girando...</strong> 🦌 Buscando un local y reto navideño para ti.`;
 
       setTimeout(() => {
         girandoRuleta = false;
         btn.disabled = false;
         document.getElementById("wheelResultText").innerHTML =
-          `🎯 <strong>Local elegido: ${localElegido.nombre}</strong> (${localElegido.categoria || "Restaurante"})<br>` +
+          `🎄 <strong>Local elegido: ${localElegido.nombre}</strong> (${localElegido.categoria || "Restaurante"})<br>` +
           `${retoElegido}<br>` +
           `<span style="font-size:0.78rem; color:#666b7a;">Recuerda: el podio sube según las consultas por WhatsApp registradas desde la web.</span>`;
 
@@ -1850,7 +1865,7 @@
       document.getElementById("wheelPanel").classList.remove("open");
 
       const top3 = obtenerTopInteractuados(3);
-      const etiquetas = ["Top 1", "Top 2", "Top 3"];
+      const etiquetas = ["Top 1 🎅", "Top 2 🦌", "Top 3 🎄"];
       const container = document.getElementById("whereOptions");
 
       container.innerHTML = top3.map((item, idx) => {
@@ -1865,7 +1880,7 @@
 
         return `
           <button type="button" class="where-option-card" onclick="elegirAlternativaDondeComo('${String(item.negocio).replace(/'/g, "\\'")}', '${clave}', ${latVal}, ${lngVal})">
-            <span class="where-tag">${etiquetas[idx]} · ${item.count} consultas WA</span>
+            <span class="where-tag">${etiquetas[idx]}</span>
             <span class="where-name">${item.negocio}</span>
             <span class="where-sub">${catTxt} · Ver en mapa y resaltar</span>
           </button>
@@ -1965,7 +1980,7 @@
       const tieneFiltro = categoriaActiva !== "Todos" || terminoBusqueda.trim().length > 0;
       document.getElementById("btnResetFiltros").style.display = tieneFiltro ? "inline-flex" : "none";
       document.getElementById("tituloSeccion").textContent =
-        categoriaActiva === "Todos" ? "Explorar categorías" : categoriaActiva;
+        categoriaActiva === "Todos" ? "Explorar categorías 🎄" : categoriaActiva;
     }
 
     function limpiarTodo() {
